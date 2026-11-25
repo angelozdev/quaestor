@@ -1,6 +1,6 @@
 # Archiving an account
 
-Status: built on 2026-11-25, not released.
+Status: built and released on 2026-11-25 as 0.0.0 (03d9174).
 
 ## Why
 
