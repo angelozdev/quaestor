@@ -282,9 +282,10 @@ null, drop the temp table, recreate `movements_account_date`. Keep the snapshot 
 - [ ] **Step 1: Write the failing migration test** `the movement_titles upgrade keeps every
   movement, its tags and its transfer`: `upgradeCli('movement-titles.sql', shippedMigration(
   'movement_titles'))`, the seed holding two invented USD accounts, one category, one tag, a
-  tagged spending row and a transfer pair; `movement list` after equals `movement list` before
-  with `title: null` and `units: null` added to every row, and `account list` balances are
-  unchanged.
+  tagged spending row and a transfer pair. `before` runs today's code on the old schema, so it
+  only creates the store with `account list` (no `movements` column it reads changes);
+  `after(['movement', 'list'])` equals the seed's rows written out in full, every field,
+  `title` and `units` null, and `after(['account', 'list'])` equals `before`'s.
 - [ ] **Step 2: Write the failing CLI tests** in `movement-write.test.ts`, setup `openBooks()` and
   `addTitle`:
   - `a buy takes money out and records its title and units`: `trade(books)`, recorded row
@@ -390,6 +391,9 @@ null, drop the temp table, recreate `movements_account_date`. Keep the snapshot 
   - `a correction of a buy that keeps every sale covered is accepted` (Review Focus).
   - `a sale recorded before a buy on the same day with nothing held is refused` (Review
     Focus).
+  - `a buy corrected after the day's sales goes after them`: buy 2 VTI, then sell 2 the same
+    day in a later write, then correct the buy (delete and record it again): refused, because
+    the new buy is recorded after the sale; correcting both in one write is accepted.
   - `a refused buy or sale in a dry run is refused the same way and leaves nothing`.
   - Core tests of `shortfallProblems` through `#core/ledger`: item order, deletes before movements.
   - Property, oracle the rule, `numRuns: 50`: for any list of units (`fc.integer({ min:
@@ -490,13 +494,26 @@ that every command the skill names exists; it only needs the new groups.
   with `title` and `units` and no category; a symbol not in the store gets `title add` with its
   own dry run first; after a write, every touched title's `after` in `holdings` is compared
   with the app as balances are, and a difference is investigated, never adjusted; no row
-  records a rise or fall in value in an account that holds titles; "cuánto tengo de VTI" is
+  records a rise or fall in value in an account that holds titles; a buy corrected on a day
+  with later sales of its title re-records those sales in the same write; "cuánto tengo de VTI" is
   answered with `holding list`. A change in units with no cash stops the session and goes
   to Angelo.
 - [ ] **Step 3: Run** `pnpm check`: green.
 - [ ] **Step 4:** `docs/features/investments.md` Status: `built on branch investments, awaiting
   release`.
 - [ ] **Step 5: Commit** `feat(skills): record buys and sales`
+
+### Task 8: the migration on a copy of the real data
+
+A named exception: a check, no code. Nothing it shows goes into the repo.
+
+- [ ] **Step 1:** `quaestor backup` with the installed release, copy the file it names into
+  the session's scratchpad, and read `QUAESTOR_DB=<copy> quaestor account list --all` and
+  `QUAESTOR_DB=<copy> quaestor movement list --limit 1` (its `total`).
+- [ ] **Step 2:** Run `QUAESTOR_DB=<copy> pnpm quaestor account list --all`: stderr shows both
+  new migrations applied, and every balance equals Step 1's to the cent; `movement list --limit
+  1` gives the same `total`.
+- [ ] **Step 3:** Report the comparison to Angelo; delete the copy.
 
 ## After the release
 

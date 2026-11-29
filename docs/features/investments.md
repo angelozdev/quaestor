@@ -126,7 +126,9 @@ run Angelo approves:
 3. Record, dated on the opening date, one buy per title with the units held on that day and
    the cash paid for them, net of earlier sales: the account's history before its opening
    in one row per title (Claude's call; a movement before the opening is refused, and what
-   was paid is what a later gain or loss is measured against).
+   was paid is what a later gain or loss is measured against). A title whose earlier sales
+   brought in as much as or more than was paid for it has no such row: the rebuild stops and
+   goes to Angelo.
 4. Record every buy and sale after the opening date from the broker's history; a sale of a
    title held at the opening needs step 3 first.
 5. Change the opening amount so that the cash today equals the app's cash: the cash held on
