@@ -5,7 +5,7 @@ description: Use when Angelo sends bank screenshots or a statement, a broker's h
 
 # record-movements
 
-Keep Quaestor equal to the bank. Angelo sends screenshots of his bank apps, you read them, `quaestor` stores them. Talk to Angelo in Spanish. Everything you send to `quaestor` follows the formats below.
+Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his bank and broker apps, you read them, `quaestor` stores them. Talk to Angelo in Spanish. Everything you send to `quaestor` follows the formats below.
 
 ## How to call quaestor
 
@@ -17,7 +17,7 @@ Keep Quaestor equal to the bank. Angelo sends screenshots of his bank apps, you 
 ## Rules
 
 - One question per message. Wait for the answer before the next.
-- Only a bank statement creates a movement. An app's activity list (rides, deliveries, shops) only helps label a bank row: its payee, category, tags or note. A row that only an app shows is never recorded.
+- Only an account's own statement (a bank's, or a broker's history of buys and sales) creates a movement. An app's activity list (rides, deliveries, shops) only helps label a bank row: its payee, category, tags or note. A row that only an app shows is never recorded.
 - A row the bank marks as pending is asked about, not decided: ask Angelo whether to record it now or wait until it posts.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's JSON; if anything changes, dry run again.
 - A difference with the bank's balance is investigated and never adjusted. No balancing row, no made-up category, no amount bent to fit.
@@ -84,8 +84,8 @@ Keep Quaestor equal to the bank. Angelo sends screenshots of his bank apps, you 
 
    The output lists `deleted`, `recorded` and `balances[]` with `account`, `currency`, `before` and `after`. A dry run's codes are not the write's: codes are drawn again on the real write, so never carry a `recorded[].id` from a dry run into a later step.
 
-7. Compare before asking for the yes. For every touched account, set `balances[].after` beside the bank's balance, to the cent. `after` counts every movement the account has, whatever its date: if some are newer than the bank's balance, take them out of `after` first (`quaestor movement list --account n8d3 --from <next day>`).
-   - Equal: show Angelo each movement (date, payee, amount, category, tags), each deletion, and each account's balance before and after next to the bank's, and ask for the yes.
+7. Compare before asking for the yes. For every touched account, set `balances[].after` beside the bank's or broker's balance, to the cent. `after` counts every movement the account has, whatever its date: if some are newer than the bank's balance, take them out of `after` first (`quaestor movement list --account n8d3 --from <next day>`).
+   - Equal: show Angelo each movement (date, payee, amount, category, tags), each deletion, and each account's balance before and after next to the bank's or broker's, and ask for the yes.
    - Different: do not ask for the yes. Recheck your transcription first: a row missed or dropped wrongly, a wrong sign, a thousands dot read as a decimal, a pending row. Fix it and dry run again.
    - Still different: the cause is unknown, so there is no yes yet. Do not conclude that the gap predates this write: only a balance the bank itself showed for an earlier point, such as a running-balance column or an earlier statement, can show that, and the bank's balance minus these rows is not one. Investigate with Angelo what is missing, one question per message: a fee, interest, a refund, a movement no screenshot shows. Once found, record it as a real movement with its category (bank interest, a refund, a fee) in the same write, and dry run again. Never add a balancing row and never write with a known difference.
 
