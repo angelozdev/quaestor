@@ -460,6 +460,23 @@ describe('quaestor movement write', () => {
     })
   })
 
+  it('a wrong amount and a missing category are both listed', async () => {
+    const books = await openBooks()
+
+    const run = await write(books.cli, {
+      movements: [spend(books, { amount: '-15.000', category: undefined })],
+    })
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: invalidInput(
+        `movements[0].amount: ${AMOUNT_MESSAGE}`,
+        'movements[0].category: is required',
+      ),
+    })
+  })
+
   it('an amount given as a JSON number is refused', async () => {
     const books = await openBooks()
 

@@ -42,11 +42,16 @@ function orNull<T extends z.ZodType>(schema: T) {
   return schema.nullish().transform((value) => value ?? null)
 }
 
-const KIND_FIELDS = ['category', 'title', 'units', 'amount']
+const KIND_FIELDS = ['category', 'title', 'units']
 
-function kindFieldsAreValid({ issues }: z.core.ParsePayload): boolean {
-  return issues.every(({ path }) => !KIND_FIELDS.includes(String(path?.[0])))
+function validFields(...names: string[]) {
+  return ({ issues }: z.core.ParsePayload): boolean =>
+    issues.every(({ path }) => !names.includes(String(path?.[0])))
 }
+
+const kindFieldsAreValid = validFields(...KIND_FIELDS)
+
+const signFieldsAreValid = validFields(...KIND_FIELDS, 'amount')
 
 const base = {
   account: requiredText,
@@ -87,7 +92,7 @@ const movement = fields({
   .refine(({ units, amount }) => units === null || units > 0 === amount < 0, {
     error: OPPOSITE_SIGN_MESSAGE,
     path: ['units'],
-    when: kindFieldsAreValid,
+    when: signFieldsAreValid,
   })
 
 const half = fields(base)
