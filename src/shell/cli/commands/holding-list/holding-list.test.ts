@@ -128,7 +128,7 @@ describe('quaestor holding list', () => {
     expectHoldings(afterFirst, [])
   })
 
-  it("a write shows each title's units before and after, and a dry run moves none", async () => {
+  it("a write shows each title's units before and after", async () => {
     const books = await booksWithTitles()
     await write(books.cli, { movements: [trade(books, { amount: '-3000', units: '10' })] })
     const held = await holdingList(books.cli)
@@ -145,6 +145,9 @@ describe('quaestor holding list', () => {
 
     expect(dry.code).toBe(0)
     expect(dry.stdout.split('\n')[0]).toBe('dryRun: true')
+    expect(decode(dry.stdout)).toMatchObject({
+      balances: [{ account: books.wallet, currency: 'USD', before: -2879.5, after: -3479.5 }],
+    })
     expect(dry.stdout.split('\n').slice(-3)).toEqual(block)
     expect(unchanged).toEqual(held)
     expect(real.stdout.split('\n').slice(-3)).toEqual(block)
@@ -153,7 +156,7 @@ describe('quaestor holding list', () => {
     ])
   })
 
-  it('a write with no buy or sale shows no holdings, even in an account that holds titles', async () => {
+  it('a write with no buy or sale shows no holdings', async () => {
     const books = await booksWithTitles()
     await write(books.cli, { movements: [trade(books)] })
 
@@ -163,7 +166,7 @@ describe('quaestor holding list', () => {
     expect(run.stdout.split('\n').slice(-2)).toEqual(['holdings: []', ''])
   })
 
-  it('holdings list every title a recorded or deleted row carries once, by account code then title', async () => {
+  it('a write lists every title a recorded or deleted row carries once, by account code then title', async () => {
     const books = await booksWithTitles()
     const [bought] = await recordedIds(books.cli, [trade(books)])
 
@@ -173,7 +176,7 @@ describe('quaestor holding list', () => {
         trade(books, { amount: '-900', units: '3' }),
         trade(books, { amount: '-300', units: '1' }),
         bitcoin(books, { amount: '-100', units: '0.5' }),
-        trade(books, { account: books.savings, amount: '-300', units: '1' }),
+        bitcoin(books, { account: books.savings, amount: '-100', units: '0.25' }),
       ],
     })
 
@@ -181,7 +184,7 @@ describe('quaestor holding list', () => {
       ordered([
         { account: books.wallet, title: 'BTC', before: 0, after: 0.5 },
         { account: books.wallet, title: 'VTI', before: 2, after: 4 },
-        { account: books.savings, title: 'VTI', before: 0, after: 1 },
+        { account: books.savings, title: 'BTC', before: 0, after: 0.25 },
       ]),
     )
   })

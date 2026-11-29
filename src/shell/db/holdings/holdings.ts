@@ -29,7 +29,7 @@ export function listHoldings(store: Store, account?: string): HoldingRow[] {
     .map((held) => ({ ...held, units: quantityOf(held.units) }))
 }
 
-export function heldUnits(store: Store, carriers: Carrier[]): HeldUnits[] {
+export function unitsCarried(store: Store, carriers: Carrier[]): HeldUnits[] {
   const held = new Map(unitsHeld(store).map((row) => [keyOf(row), row.units]))
   const distinct = new Map<string, Holder>()
   for (const { account, title } of carriers)

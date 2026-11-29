@@ -34,7 +34,7 @@ import { accounts } from '../accounts/accounts.schema.ts'
 import { listCategories } from '../categories/categories.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
-import { heldUnits, holdingChanges } from '../holdings/holdings.ts'
+import { holdingChanges, unitsCarried } from '../holdings/holdings.ts'
 import { listTags } from '../tags/tags.ts'
 import { listTitles } from '../titles/titles.ts'
 import { TAG_SEPARATOR } from './movements.constants.ts'
@@ -229,7 +229,7 @@ export function writeMovements(store: Store, request: WriteRequest, deps: WriteD
   ])
   const before = touchedAccounts(store, touched)
   const carriers = [...deleted, ...request.movements]
-  const unitsBefore = heldUnits(store, carriers)
+  const unitsBefore = unitsCarried(store, carriers)
   markDeleted(store, deleted, deps)
   const recorded = [
     ...request.movements.map((draft) => insertMovement(store, draft, deps)),
@@ -239,7 +239,7 @@ export function writeMovements(store: Store, request: WriteRequest, deps: WriteD
     deleted,
     recorded,
     balances: changesBetween(before, touchedAccounts(store, touched)),
-    holdings: holdingChanges(unitsBefore, heldUnits(store, carriers)),
+    holdings: holdingChanges(unitsBefore, unitsCarried(store, carriers)),
   }
 }
 
