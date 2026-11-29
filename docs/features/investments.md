@@ -1,6 +1,6 @@
 # Investments
 
-Status: designed on 2026-11-28, awaiting Angelo's approval.
+Status: approved by Angelo on 2026-11-28; plan next.
 
 ## Why
 
