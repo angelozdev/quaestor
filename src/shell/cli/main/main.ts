@@ -20,6 +20,7 @@ import { rateSetCommand } from '../commands/rate-set/rate-set.ts'
 import { reportCommand } from '../commands/report/report.ts'
 import { tagAddCommand } from '../commands/tag-add/tag-add.ts'
 import { tagListCommand } from '../commands/tag-list/tag-list.ts'
+import { titleAddCommand } from '../commands/title-add/title-add.ts'
 import { failureOf } from '../invocation/failure/failure.ts'
 import { MissingCommandError } from '../invocation/failure/failure.errors.ts'
 import { writeFailure, writeResult } from '../invocation/output/output.ts'
@@ -42,6 +43,7 @@ const COMMANDS: CliCommand[] = [
   categoryEditCommand,
   tagListCommand,
   tagAddCommand,
+  titleAddCommand,
   movementListCommand,
   movementWriteCommand,
   reportCommand,

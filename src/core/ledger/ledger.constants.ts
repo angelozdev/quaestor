@@ -16,6 +16,8 @@ export const RATE_PATTERN = /^\d+(\.\d{1,2})?$/
 
 export const TAG_PATTERN = /^[a-z0-9:-]+$/
 
+export const TITLE_PATTERN = /^[A-Z0-9.-]{1,12}$/
+
 export const DECIMAL_DIGITS = 2
 
 export const CENTS_PER_UNIT = 100

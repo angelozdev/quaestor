@@ -77,8 +77,8 @@ Written for a reader that is a model, not a person.
   `migration` and the `reason`, the store left as it was; `unknown_migrations`, 2,
   when the store holds migrations this code does not ship, with their `names`, the
   store left as it was; `already_exists`, 1, when a name is already taken, with the
-  `kind` and the `name`; `not_found`, 1, when a code or a name names nothing live, with the
-  `kind` and the `value`; `missing_rate`, 1, when a report counts a foreign currency with no
+  `kind` (`account`, `group`, `category`, `tag` or `title`) and the `name`; `not_found`, 1,
+  when a code or a name names nothing live, with the `kind` and the `value`; `missing_rate`, 1, when a report counts a foreign currency with no
   rate, with every such `currencies`; `group_not_empty`, 1, when a group to delete still holds
   a category, archived ones included, with the `group` and its `categories`; `balance_not_zero`, 1, when
   an account to archive is not at 0, with the `account`, its `currency` and its `balance`;

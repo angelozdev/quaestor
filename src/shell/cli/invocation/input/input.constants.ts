@@ -20,6 +20,9 @@ export const EMOJI_MESSAGE = 'must be one emoji such as 🏦'
 
 export const TAG_MESSAGE = 'must be lowercase letters, digits, colons and dashes'
 
+export const TITLE_MESSAGE =
+  'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
+
 export const UNKNOWN_KEY_MESSAGE = 'is not a field'
 
 export const ZERO_AMOUNT_MESSAGE = 'must not be 0'

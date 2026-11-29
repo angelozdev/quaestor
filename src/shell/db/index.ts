@@ -18,3 +18,4 @@ export { deleteGroup, insertGroup, listGroups, updateGroup } from './groups/grou
 export { countedMovements, listMovements, writeMovements } from './movements/movements.ts'
 export { listRates, setRate } from './rates/rates.ts'
 export { insertTag, listTags } from './tags/tags.ts'
+export { insertTitle } from './titles/titles.ts'

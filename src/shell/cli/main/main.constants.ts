@@ -9,6 +9,7 @@ export const COMMAND_GROUPS = {
   group: 'groups of categories and their kind',
   category: 'categories a movement can take',
   tag: 'tags a movement can carry',
+  title: 'titles an account can hold, such as VTI',
   movement: 'movements and transfers',
   rate: 'rates from a foreign currency to COP',
 } as const

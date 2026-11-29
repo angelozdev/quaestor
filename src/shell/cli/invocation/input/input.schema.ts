@@ -5,6 +5,7 @@ import {
   MAX_PRINTED_CENTS,
   RATE_PATTERN,
   TAG_PATTERN,
+  TITLE_PATTERN,
   centsOf,
   isCurrency,
 } from '#core/ledger'
@@ -20,6 +21,7 @@ import {
   RATE_TOO_LARGE_MESSAGE,
   REQUIRED_MESSAGE,
   TAG_MESSAGE,
+  TITLE_MESSAGE,
   UNKNOWN_KEY_MESSAGE,
 } from './input.constants.ts'
 
@@ -60,6 +62,8 @@ export const rateText = z
 export const emojiText = z.string(wrongOr(EMOJI_MESSAGE)).regex(EMOJI_PATTERN, EMOJI_MESSAGE)
 
 export const tagText = z.string(wrongOr(TAG_MESSAGE)).regex(TAG_PATTERN, TAG_MESSAGE)
+
+export const titleText = z.string(wrongOr(TITLE_MESSAGE)).regex(TITLE_PATTERN, TITLE_MESSAGE)
 
 export const dryRun = z.boolean().default(false)
 

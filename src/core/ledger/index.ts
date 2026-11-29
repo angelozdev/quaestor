@@ -7,6 +7,7 @@ export {
   MAX_PRINTED_CENTS,
   RATE_PATTERN,
   TAG_PATTERN,
+  TITLE_PATTERN,
 } from './ledger.constants.ts'
 export {
   AlreadyExistsError,
