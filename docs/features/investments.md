@@ -56,10 +56,12 @@ held in another, crypto held outside a broker, and any total across titles or cu
 
 - Units are written as text, as amounts are: `"2"`, `"0.5"`, `"0.00012345"`, a dot before
   at most 8 decimals and no thousands separator, and given back as a number. Eight decimals
-  hold the smallest piece of a bitcoin (Claude's call).
-- They are stored as integer hundred-millionths: 2 units is `200000000`. Units whose
-  hundred-millionths are not a safe integer, beyond 90071992.54740991 either way, are
-  refused.
+  hold the smallest piece of a bitcoin (Claude's call). TOON and JSON print a number below
+  0.000001 in exponent form: 0.00000001 units comes back as `1e-8` (Claude's call: a model
+  reads it as well as a plain decimal).
+- They are stored as integer hundred-millionths: 2 units is `200000000`. Units beyond
+  9999999.99999999 either way are refused: it is the most that prints to the last decimal,
+  15 digits, as money's limit is set (Claude's call).
 - Zero units are refused.
 
 ## Buying and selling
@@ -76,8 +78,10 @@ held in another, crypto held outside a broker, and any total across titles or cu
   delete, and a correction as a delete and a new record in the same write.
 - An account holds of a title the sum of the units of its buys and sales. A write that
   would leave any title of any account below zero at any point, in date order and, within a
-  day, in the order recorded, is refused whole as `refused`, the item at fault with code
-  `not_enough_units` (Claude's call). This covers a sale bigger than what is held and a
+  day, in the order recorded, is refused whole as `refused`, with code `not_enough_units`
+  on every item of the write, deletes included, for that account and title (Claude's
+  call: a back-dated sale can push an older one below zero, and so can two sales that each
+  fit alone). This covers a sale bigger than what is held and a
   delete of a buy that a later sale needed.
 - Archiving an account that holds any title above zero is refused as `holds_titles`
   (exit 1), with the `account` and its `titles` and their units (Claude's call): an
@@ -116,11 +120,12 @@ run Angelo approves:
 
 1. Add the titles the account holds or held since its opening.
 2. Delete the rows that recorded a rise or fall in the account's value.
-3. Record every buy and sale after the opening date from the broker's history.
-4. Record, dated on the opening date, one buy per title with the units held on that day and
+3. Record, dated on the opening date, one buy per title with the units held on that day and
    the cash paid for them, net of earlier sales: the account's history before its opening
    in one row per title (Claude's call; a movement before the opening is refused, and what
    was paid is what a later gain or loss is measured against).
+4. Record every buy and sale after the opening date from the broker's history; a sale of a
+   title held at the opening needs step 3 first.
 5. Change the opening amount so that the cash today equals the app's cash: the cash held on
    the opening date plus what had been paid for the titles held then. Angelo approves the
    figure as he approved the opening it replaces.
@@ -138,8 +143,9 @@ run Angelo approves:
 ## Changed
 
 - The store: a `titles` table, and `title` and `units` on `movements`, each null on every
-  existing row; a movement holds exactly one of a category, a transfer or a title. No
-  existing row changes.
+  existing row; a movement holds exactly one of a category, a transfer or a title. Its
+  check changes, so `movements` is rebuilt as `architecture.md` describes. No existing row
+  changes.
 - `docs/features/recording-movements.md`: a movement has a category, a transfer or a title.
 - `docs/features/account-archive.md`: an account holding titles cannot be archived.
 - `docs/architecture.md`: `holds_titles`, `not_enough_units`, `kind: title` on
