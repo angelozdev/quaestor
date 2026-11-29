@@ -586,6 +586,17 @@ describe('quaestor movement write', () => {
     expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345)])
   })
 
+  it('the smallest units print as 1e-8 and decode to 0.00000001', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const smallest = trade(books, { amount: '-12', units: '0.00000001' })
+
+    const run = await write(books.cli, { movements: [smallest] })
+
+    expect(recordedRows(run)).toEqual([tradeRow(smallest, 0.00000001)])
+    expect(run.stdout).toContain('1e-8')
+  })
+
   it('units reach 9999999.99999999 either way', async () => {
     const books = await openBooks()
     await addTitle(books.cli)
