@@ -67,7 +67,8 @@ const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 9999999.99999999 either w
 const OPPOSITE_SIGN_MESSAGE =
   'must have the opposite sign of amount: units come in when money goes out'
 
-const CATEGORY_OR_TITLE_MESSAGE = 'must not come with a title: a movement has a category or a title'
+const CATEGORY_OR_TITLE_MESSAGE =
+  'must not come with a category: a movement has a category or a title'
 
 const TITLE_MESSAGE = 'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
 

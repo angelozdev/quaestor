@@ -32,7 +32,7 @@ export const OPPOSITE_SIGN_MESSAGE =
   'must have the opposite sign of amount: units come in when money goes out'
 
 export const CATEGORY_OR_TITLE_MESSAGE =
-  'must not come with a title: a movement has a category or a title'
+  'must not come with a category: a movement has a category or a title'
 
 export const UNKNOWN_KEY_MESSAGE = 'is not a field'
 
