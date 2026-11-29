@@ -5,6 +5,7 @@ import {
   accountUnarchiveCommand,
 } from '../commands/account-archive/account-archive.ts'
 import { accountListCommand } from '../commands/account-list/account-list.ts'
+import { accountOpeningCommand } from '../commands/account-opening/account-opening.ts'
 import { backupCommand } from '../commands/backup/backup.ts'
 import { categoryAddCommand } from '../commands/category-add/category-add.ts'
 import { categoryArchiveCommand } from '../commands/category-archive/category-archive.ts'
@@ -34,6 +35,7 @@ const COMMANDS: CliCommand[] = [
   accountAddCommand,
   accountArchiveCommand,
   accountUnarchiveCommand,
+  accountOpeningCommand,
   groupListCommand,
   groupAddCommand,
   groupEditCommand,

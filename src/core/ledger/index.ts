@@ -13,10 +13,12 @@ export {
 } from './ledger.constants.ts'
 export {
   AlreadyExistsError,
+  ArchivedError,
   BalanceNotZeroError,
   GroupNotEmptyError,
   HoldsTitlesError,
   NotFoundError,
+  OpeningAfterMovementsError,
   RefusedWriteError,
 } from './ledger.errors.ts'
 export {

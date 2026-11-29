@@ -1,9 +1,11 @@
-import { eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, min, sql } from 'drizzle-orm'
 import {
   AlreadyExistsError,
+  ArchivedError,
   BalanceNotZeroError,
   HoldsTitlesError,
   NotFoundError,
+  OpeningAfterMovementsError,
   amountOf,
   type AccountDraft,
   type AccountRow,
@@ -92,6 +94,33 @@ export function archiveAccount(store: Store, id: string, now: Date): AccountRow 
   const titles = listHoldings(store, account.id).map(({ title, units }) => ({ title, units }))
   if (titles.length > 0) throw new HoldsTitlesError(account.id, titles)
   return setArchived(store, account, true, now)
+}
+
+function firstMovementDate(store: Store, id: string): string | null | undefined {
+  return database(store)
+    .select({ date: min(movements.date) })
+    .from(movements)
+    .where(and(eq(movements.accountId, id), isNull(movements.deletedAt)))
+    .get()?.date
+}
+
+export function setOpening(
+  store: Store,
+  id: string,
+  opening: { amount: number; date: string },
+  now: Date,
+): { before: AccountRow; after: AccountRow } {
+  const before = liveAccount(store, id)
+  if (before.archived) throw new ArchivedError('account', id)
+  const firstMovement = firstMovementDate(store, id)
+  if (firstMovement && opening.date > firstMovement)
+    throw new OpeningAfterMovementsError(id, opening.date, firstMovement)
+  database(store)
+    .update(accounts)
+    .set({ openingAmount: opening.amount, openingDate: opening.date, updatedAt: now.toISOString() })
+    .where(eq(accounts.id, id))
+    .run()
+  return { before, after: liveAccount(store, id) }
 }
 
 export function unarchiveAccount(store: Store, id: string, now: Date): AccountRow {

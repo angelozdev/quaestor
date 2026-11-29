@@ -2,6 +2,7 @@ export {
   archiveAccount,
   insertAccount,
   listAccounts,
+  setOpening,
   unarchiveAccount,
 } from './accounts/accounts.ts'
 export { backupStore } from './backups/backups.ts'

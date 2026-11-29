@@ -83,6 +83,10 @@ Written for a reader that is a model, not a person.
   a category, archived ones included, with the `group` and its `categories`; `balance_not_zero`, 1, when
   an account to archive is not at 0, with the `account`, its `currency` and its `balance`;
   `holds_titles`, 1, when an account to archive still holds a title, with the `account` and its `titles`;
+  `opening_after_movements`, 1, when a new opening date is after the account's first live movement,
+  with the `account`, the `date` and the `firstMovement`; `archived`, 1, when a command names an
+  archived account it cannot change (inside a `refused` write it is an item's code instead), with
+  the `kind` and the `value`;
   `invalid_input`, 1, when a flag or a field is wrong, with
   every problem as `issues`, each `<field>: <what is wrong>` (`movements[0].amount` for a
   field inside a list), found before a store is opened; `invalid_json`, 1, when stdin

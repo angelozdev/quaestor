@@ -7,6 +7,12 @@ export class AlreadyExistsError extends RefusedError {
   }
 }
 
+export class ArchivedError extends RefusedError {
+  constructor(kind: string, value: string) {
+    super('archived', `${kind} ${value} is archived`, { kind, value })
+  }
+}
+
 export class BalanceNotZeroError extends RefusedError {
   constructor(account: string, currency: string, balance: number) {
     super(
@@ -42,6 +48,16 @@ export class HoldsTitlesError extends RefusedError {
 export class NotFoundError extends RefusedError {
   constructor(kind: string, value: string) {
     super('not_found', `${kind} ${value} does not exist`, { kind, value })
+  }
+}
+
+export class OpeningAfterMovementsError extends RefusedError {
+  constructor(account: string, date: string, firstMovement: string) {
+    super(
+      'opening_after_movements',
+      `account ${account} has a movement on ${firstMovement} before ${date}`,
+      { account, date, firstMovement },
+    )
   }
 }
 

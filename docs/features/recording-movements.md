@@ -187,6 +187,9 @@ Writes:
   <code>`.
 - `quaestor account add <name>` with `--emoji`, `--type`, `--currency`, `--opening` and
   `--opening-date`.
+- `quaestor account opening <code>` with `--amount` and `--date`: replaces the account's opening
+  and shows the account before and after; a date after its first movement is refused (see
+  `investments.md`).
 - `quaestor import <folder>`: retired on 2026-11-25 (see `spending-and-income.md`).
 
 ## Importing the legacy export
