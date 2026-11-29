@@ -1,6 +1,6 @@
 ---
 name: record-movements
-description: Use when Angelo sends bank screenshots or a statement, or asks to "anotar", "registrar movimientos" or "poner al día la cuenta". Transcribes the rows, shows a dry run with each account's balance before and after, and writes through the installed quaestor CLI only after his yes.
+description: Use when Angelo sends bank screenshots or a statement, a broker's history of buys and sales, or asks to "anotar", "registrar movimientos", "poner al día la cuenta" or "cuánto tengo de VTI". Transcribes the rows, shows a dry run with each account's balance before and after, and writes through the installed quaestor CLI only after his yes.
 ---
 
 # record-movements
@@ -134,6 +134,43 @@ Paying a card, moving money to savings and lending are transfers: two halves, ea
 - Both halves go in one write. If only one half is on a statement in hand, ask Angelo for the other account's statement, or whether the other half has posted.
 - Across currencies, `quaestor` compares nothing. Check the rate the two amounts imply (400000 / 100 = 4.000 COP per USD) against the statements.
 - Deleting one half deletes both. To correct a transfer, delete it and record both halves again, in one write.
+
+## Buys and sales
+
+A broker account holds cash and titles (VTI, VXUS, BTC). Its balance is the cash only; each title is counted in units beside it.
+
+- The source is the broker's history: date, title, units and the amount that left or entered the cash. A price screen (what a title is worth today, the account's total, a gain or loss) records nothing.
+- One movement per buy or sale, with `title` and `units` and no category. Units are text, a dot before at most 8 decimals, no thousands separator. A buy is money out and units in; a sale is money in and units out, so the amount and the units always have opposite signs. Neither is spending or income: `report` never counts them.
+
+  ```json
+  {
+    "movements": [
+      { "account": "k7f2", "date": "2026-11-20", "payee": "Broker", "amount": "-600.00", "currency": "USD", "title": "VTI", "units": "2" },
+      { "account": "k7f2", "date": "2026-11-22", "payee": "Broker", "amount": "320.00", "currency": "USD", "title": "VTI", "units": "-1" }
+    ]
+  }
+  ```
+
+- A symbol (uppercase letters, digits, `.` and `-`, up to 12) that is not in the store is added first, with its own dry run and Angelo's yes, before the movement write. Write it as the broker prints it. There is no title list: if unsure it exists, the dry run answers `already_exists` and the existing title is used.
+
+  ```sh
+  quaestor title add VTI --dry-run
+  ```
+
+- The dry run adds `holdings[]` with `account`, `title`, `before` and `after` for every touched title. Compare each `after` with the units the broker's app shows, to the last decimal, as balances are in step 7, and the cash with the app's cash. `after` counts every movement of that title, whatever its date: take newer ones out first.
+- A difference is investigated with Angelo, one question per message, and never adjusted: no row, no changed units to make the cash or the units match. Recheck the transcription first: a sign, a decimal, a trade missed.
+- After the real write, compare again.
+
+  ```sh
+  quaestor holding list --account k7f2
+  quaestor account list
+  ```
+
+- No row records a rise or fall in value in an account that holds titles. A dividend is income into the cash with its category, a fee is a movement of its own with its category, and cash Angelo sends to the broker is a transfer.
+- A change in units with no cash (a reinvested dividend, a reward, a fee taken in units) is not recorded and not worked around: stop the session and tell Angelo what the history shows.
+- `not_enough_units` means a sale is bigger than what the account holds then, or a delete takes a buy that a later sale needed. Do not lower the units: ask Angelo what is missing, such as an earlier buy the history in hand does not show.
+- A buy corrected on a day that also has sales of its title: delete those sales too, and record the buy first and then the sales, in the same write. The order in `movements` is the order within the day.
+- "Cuánto tengo de VTI" is answered with `quaestor holding list`, with `--account <code>` for one account: a row per account and title above zero, with its units. Answer in units and name the account. Quaestor has no prices, so never give a value in money.
 
 ## Something does not exist yet
 

@@ -1,6 +1,6 @@
 # Investments
 
-Status: approved by Angelo on 2026-11-28; plan next.
+Status: built on branch investments, awaiting release.
 
 ## Why
 
