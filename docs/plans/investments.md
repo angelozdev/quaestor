@@ -28,8 +28,10 @@ vitest, fast-check.
 - Never weaken, skip or delete a test. Changing an expectation because the output changed
   on purpose is allowed and named in its task: every movement row gains `title` and
   `units` (Task 2), every write result gains `holdings` (Task 3), the top-level command list
-  in `main.test.ts` gains `title` and `holding` (Tasks 1 and 3), and the `account` group's
-  commands gain `opening` (Task 6). Anything else goes to Angelo.
+  in `main.test.ts` gains `title` and `holding` (Tasks 1 and 3), the `account` group's
+  commands gain `opening` (Task 6), and `category-groups.test.ts` reads its "before" store
+  with `account list` (Task 2, approved by Angelo on 2026-11-28). Anything else goes to
+  Angelo.
 - No code comments. Code, docs and tests in English.
 - `pnpm check` is green at the end of every task: test, lint, format:check, typecheck, knip,
   jscpd (fails on any clone, tests included).
@@ -230,6 +232,13 @@ A title nobody added is a `refused` item `not_found`, message `title VXSU does n
   replaced as below
 - Create: `tests/support/upgrades/movement-titles.sql`,
   `src/shell/db/migrations/movement-titles.test.ts`
+- Modify: `src/shell/db/migrations/category-groups.test.ts`: its `before` runs today's code on
+  the old schema, which `movement list` can no longer read. Approved by Angelo on 2026-11-28:
+  `the upgrade keeps every movement on its category` creates the store with
+  `before(['account', 'list'])` and compares `after(['movement', 'list'])` with the seed's two
+  rows written out in full; `a category the list does not name stops the upgrade and leaves
+  the store as it was` takes `account list` before, and `untouched` is `before(['account',
+  'list'])` equal to it.
 - Modify: `src/shell/cli/commands/movement-write/movement-write.schema.ts`,
   `movement-write.test.ts` (`recorded()` gains `title: null, units: null`: shape change,
   named), `src/shell/cli/commands/movement-list/movement-list.test.ts` (same),
