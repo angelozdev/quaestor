@@ -144,7 +144,7 @@ Input refusals, exit 1, `invalid_input`, each one issue `movements[0].<field>: <
 
 | Input | Issue |
 |---|---|
-| a title with a category | `title: must not come with a title: a movement has a category or a title` |
+| a title with a category | `title: must not come with a category: a movement has a category or a title` |
 | units without a title | `title: is required` |
 | a title without units | `units: is required` |
 | units with the sign of the amount | `units: must have the opposite sign of amount: units come in when money goes out` |
