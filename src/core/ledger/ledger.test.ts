@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { checkWrite, convertCents, type Account, type Catalog, type Category } from '#core/ledger'
+import {
+  MAX_UNITS,
+  checkWrite,
+  convertCents,
+  quantityOf,
+  shortfallProblems,
+  type Account,
+  type Catalog,
+  type Category,
+} from '#core/ledger'
 
 function account(id: string, currency: string, extra: Partial<Account> = {}): Account {
   return {
@@ -164,5 +173,57 @@ describe('convertCents', () => {
 
   it('a conversion beyond 2^53 cents throws instead of rounding', () => {
     expect(() => convertCents(9007199254740991, 391245)).toThrow(RangeError)
+  })
+})
+
+describe('shortfallProblems', () => {
+  it('names, for each shortfall, the deletes that carry its account and title, then the movements that do', () => {
+    const request = {
+      delete: ['d1x1', 'd2x2', 'd3x3', 'd4x4'],
+      movements: [
+        spending('k7f2', 'food', { category: null, title: 'VTI', units: -100000000 }),
+        spending('k7f2', 'food', { category: null, title: 'BTC', units: 1 }),
+        spending('m3p9', 'food', { category: null, title: 'VTI', units: 100000000 }),
+        spending('k7f2', 'food'),
+        spending('k7f2', 'food', { category: null, title: 'VTI', units: 200000000 }),
+      ],
+      transfers: [],
+    }
+    const deleted = [
+      { id: 'd1x1', account: 'k7f2', title: 'VTI' },
+      { id: 'd2x2', account: 'k7f2', title: 'BTC' },
+      { id: 'd3x3', account: 'k7f2', title: 'VTI' },
+      { id: 'p4x4', account: 'k7f2', title: 'VTI' },
+    ]
+    const shortfalls = [
+      { account: 'k7f2', title: 'VTI', date: '2026-11-25', units: -300000000 },
+      { account: 'k7f2', title: 'BTC', date: '2026-11-26', units: -1 },
+    ]
+
+    const problems = shortfallProblems(request, deleted, shortfalls)
+
+    const vti = 'account k7f2 would hold -3 VTI on 2026-11-25'
+    const btc = 'account k7f2 would hold -1e-8 BTC on 2026-11-26'
+    expect(problems).toEqual([
+      { code: 'not_enough_units', item: 'delete[0]', message: vti },
+      { code: 'not_enough_units', item: 'delete[2]', message: vti },
+      { code: 'not_enough_units', item: 'movements[0]', message: vti },
+      { code: 'not_enough_units', item: 'movements[4]', message: vti },
+      { code: 'not_enough_units', item: 'delete[1]', message: btc },
+      { code: 'not_enough_units', item: 'movements[1]', message: btc },
+    ])
+  })
+
+  it('a write that carries no shortfall has no problem', () => {
+    expect(shortfallProblems(NO_WRITES, [], [])).toEqual([])
+  })
+})
+
+describe('quantityOf', () => {
+  it('units beyond 9999999.99999999 either way throw instead of printing off', () => {
+    expect(quantityOf(MAX_UNITS)).toBe(9999999.99999999)
+    expect(quantityOf(-MAX_UNITS)).toBe(-9999999.99999999)
+    expect(() => quantityOf(MAX_UNITS + 1)).toThrow(RangeError)
+    expect(() => quantityOf(-MAX_UNITS - 1)).toThrow(RangeError)
   })
 })

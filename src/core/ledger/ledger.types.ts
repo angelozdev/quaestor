@@ -76,3 +76,7 @@ export type Catalog = {
 }
 
 export type WriteProblem = { code: string; item: string; message: string }
+
+export type Shortfall = { account: string; title: string; date: string; units: number }
+
+export type DeletedHolding = { id: string; account: string; title: string }

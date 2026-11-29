@@ -38,6 +38,7 @@ export const PROBLEM_CODES = {
   BeforeOpening: 'before_opening',
   SameAccountTransfer: 'same_account_transfer',
   Archived: 'archived',
+  NotEnoughUnits: 'not_enough_units',
 } as const
 
 export const DIACRITICS = /\p{M}/gu

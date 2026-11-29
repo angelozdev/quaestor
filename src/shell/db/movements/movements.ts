@@ -21,6 +21,7 @@ import {
   checkWrite,
   matchesPayee,
   quantityOf,
+  shortfallProblems,
   type AccountRow,
   type Catalog,
   type MovementDraft,
@@ -34,7 +35,8 @@ import { accounts } from '../accounts/accounts.schema.ts'
 import { listCategories } from '../categories/categories.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
-import { holdingChanges, unitsCarried } from '../holdings/holdings.ts'
+import { holdingChanges, shortfalls, unitsCarried } from '../holdings/holdings.ts'
+import type { Holder } from '../holdings/holdings.types.ts'
 import { listTags } from '../tags/tags.ts'
 import { listTitles } from '../titles/titles.ts'
 import { TAG_SEPARATOR } from './movements.constants.ts'
@@ -218,6 +220,22 @@ function markDeleted(store: Store, rows: MovementRow[], { now }: WriteDeps): voi
     .run()
 }
 
+function refuseShortfalls(
+  store: Store,
+  request: WriteRequest,
+  deleted: MovementRow[],
+  touched: Holder[],
+): void {
+  const touchedShortfalls = shortfalls(store).filter(({ account, title }) =>
+    touched.some((holder) => holder.account === account && holder.title === title),
+  )
+  const deletedHoldings = deleted.flatMap(({ id, account, title }) =>
+    title === null ? [] : [{ id, account, title }],
+  )
+  const problems = shortfallProblems(request, deletedHoldings, touchedShortfalls)
+  if (problems.length > 0) throw new RefusedWriteError(problems)
+}
+
 export function writeMovements(store: Store, request: WriteRequest, deps: WriteDeps): WriteResult {
   const problems = checkWrite(request, loadCatalog(store, request))
   if (problems.length > 0) throw new RefusedWriteError(problems)
@@ -235,6 +253,7 @@ export function writeMovements(store: Store, request: WriteRequest, deps: WriteD
     ...request.movements.map((draft) => insertMovement(store, draft, deps)),
     ...request.transfers.flatMap((draft) => insertTransfer(store, draft, deps)),
   ]
+  refuseShortfalls(store, request, deleted, unitsBefore)
   return {
     deleted,
     recorded,

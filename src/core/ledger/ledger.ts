@@ -6,6 +6,7 @@ import {
   ID_ALPHABET,
   ID_LENGTH,
   MAX_PRINTED_CENTS,
+  MAX_UNITS,
   PROBLEM_CODES,
   UNIT_DIGITS,
   UNITS_PER_WHOLE,
@@ -13,9 +14,11 @@ import {
 import type {
   Account,
   Catalog,
+  DeletedHolding,
   HalfDraft,
   MovementDraft,
   RandomIndex,
+  Shortfall,
   TransferDraft,
   WriteProblem,
   WriteRequest,
@@ -67,6 +70,7 @@ export function amountOf(cents: number): number {
 }
 
 export function quantityOf(units: number): number {
+  if (Math.abs(units) > MAX_UNITS) throw new RangeError(`${units} units are too large to print`)
   return units / UNITS_PER_WHOLE
 }
 
@@ -197,4 +201,29 @@ export function checkWrite(request: WriteRequest, catalog: Catalog): WriteProble
       transferProblems(transfer, `transfers[${index}]`, catalog),
     ),
   ]
+}
+
+export function shortfallProblems(
+  request: WriteRequest,
+  deleted: DeletedHolding[],
+  shortfalls: Shortfall[],
+): WriteProblem[] {
+  return shortfalls.flatMap(({ account, title, date, units }) => {
+    const message = `account ${account} would hold ${quantityOf(units)} ${title} on ${date}`
+    const problem = (item: string): WriteProblem => ({
+      code: PROBLEM_CODES.NotEnoughUnits,
+      item,
+      message,
+    })
+    const carries = (holder: { account: string; title: string | null }) =>
+      holder.account === account && holder.title === title
+    return [
+      ...request.delete.flatMap((id, index) =>
+        deleted.some((row) => row.id === id && carries(row)) ? [problem(`delete[${index}]`)] : [],
+      ),
+      ...request.movements.flatMap((movement, index) =>
+        carries(movement) ? [problem(`movements[${index}]`)] : [],
+      ),
+    ]
+  })
 }

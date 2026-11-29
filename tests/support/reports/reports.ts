@@ -62,16 +62,27 @@ export function mixedMoves(months: { min: number; max: number }): fc.Arbitrary<M
 }
 
 export function tradeMoves(): fc.Arbitrary<TradeMove[]> {
-  return fc.array(
-    fc.record({
-      usd: fc.boolean(),
-      sale: fc.boolean(),
-      cents: fc.integer({ min: 1, max: MAX_CENTS }),
-      units: fc.integer({ min: 1, max: MAX_UNITS }),
-      day: fc.integer({ min: 1, max: 28 }),
-    }),
-    { minLength: 1, maxLength: MAX_MOVES },
-  )
+  return fc
+    .array(
+      fc.record({
+        usd: fc.boolean(),
+        soldBack: fc.boolean(),
+        cents: fc.integer({ min: 1, max: MAX_CENTS }),
+        units: fc.integer({ min: 1, max: MAX_UNITS }),
+        day: fc.integer({ min: 1, max: 28 }),
+      }),
+      { minLength: 1, maxLength: MAX_MOVES },
+    )
+    .map((trades) =>
+      trades.flatMap(({ soldBack, ...buy }) =>
+        soldBack
+          ? [
+              { ...buy, sale: false },
+              { ...buy, sale: true },
+            ]
+          : [{ ...buy, sale: false }],
+      ),
+    )
 }
 
 function twoDigits(value: number): string {

@@ -28,6 +28,7 @@ export {
   isCurrency,
   matchesPayee,
   quantityOf,
+  shortfallProblems,
   unitsOf,
 } from './ledger.ts'
 export type {
@@ -43,6 +44,7 @@ export type {
   GroupKind,
   MovementDraft,
   RandomIndex,
+  Shortfall,
   TransferDraft,
   WriteDeps,
   WriteRequest,

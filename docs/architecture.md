@@ -90,7 +90,9 @@ Written for a reader that is a model, not a person.
   each `{code, item, message}` where `item` is the position (`delete[0]`,
   `movements[2]`, `transfers[0].from`) and `code` is `not_found` (an account, a category, a
   tag, a title or a movement the write names), `currency_mismatch`, `before_opening`,
-  `same_account_transfer` or `archived`, and nothing written;
+  `same_account_transfer`, `archived` or `not_enough_units` (a title that would fall below
+  zero units, named on every item of the write that carries its account and title, deletes
+  included), and nothing written;
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`
@@ -133,7 +135,8 @@ Written for a reader that is a model, not a person.
   (`0.00012345`), and TOON and JSON print one below 0.000001 in exponent form, so 0.00000001
   comes back as `1e-8`. Zero units, more decimals than are kept and units beyond
   9999999.99999999 either way, the most that prints to the last decimal, are refused, never
-  rounded.
+  rounded. A title's total beyond it cannot print either, so it fails as `unexpected` (exit 2)
+  instead of printing a figure off by a decimal.
 - A report converts each foreign movement on its own through `convertCents`, cents ×
   rate / 100, half a centavo away from zero, and then adds the converted figures. A
   number prints to the cent only up to 15 digits, so a conversion or a total beyond

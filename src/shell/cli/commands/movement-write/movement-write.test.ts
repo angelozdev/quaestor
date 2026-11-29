@@ -7,6 +7,8 @@ import {
   bookedWithDeletes,
   faultyItems,
   moved,
+  tradedUnits,
+  unitsTextOf,
 } from '../../../../../tests/support/arbitraries/arbitraries.ts'
 import type {
   Booked,
@@ -28,7 +30,7 @@ import {
   transfer,
   write,
 } from '../../../../../tests/support/books/books.ts'
-import { OPENING_DATE } from '../../../../../tests/support/books/books.constants.ts'
+import { DAY, OPENING_DATE } from '../../../../../tests/support/books/books.constants.ts'
 import type { Books, Json, Transfer } from '../../../../../tests/support/books/books.types.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
@@ -73,6 +75,10 @@ const CATEGORY_OR_TITLE_MESSAGE =
 const TITLE_MESSAGE = 'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
 
 const REQUIRED_MESSAGE = 'is required'
+
+const NEXT_DAY = '2026-11-21'
+
+const LATER_DAY = '2026-11-22'
 
 type Problem = { code: string; item: string; message: string }
 
@@ -249,6 +255,41 @@ function nothingListed(stdout: string): void {
 
 function walletBack(books: Pick<Books, 'wallet'>, before: number, after: number): BalanceChange {
   return { account: books.wallet, currency: 'USD', before, after }
+}
+
+function notEnoughUnits(item: string, account: string, held: number, date: string): Problem {
+  const message = `account ${account} would hold ${held} VTI on ${date}`
+  return { code: 'not_enough_units', item, message }
+}
+
+function refusedRun(...problems: Problem[]): CliRun {
+  return { code: 1, stdout: '', stderr: refused(...problems) }
+}
+
+function sale(books: Books, extra: Json = {}): Json {
+  return trade(books, { amount: '320', units: '-1', ...extra })
+}
+
+async function holdingsText(cli: LedgerCli): Promise<string> {
+  return (await cli.run(['holding', 'list'])).stdout
+}
+
+async function heldRows(cli: LedgerCli): Promise<Json[]> {
+  return (decode(await holdingsText(cli)) as { holdings: Json[] }).holdings
+}
+
+async function standing(cli: LedgerCli): Promise<string[]> {
+  return [await accountsText(cli), await listedText(cli), await holdingsText(cli)]
+}
+
+async function expectBroker(
+  cli: LedgerCli,
+  broker: string,
+  cash: number,
+  held: { title: string; units: number }[],
+): Promise<void> {
+  expect(balancesById(await accountsText(cli))[broker]).toBe(cash)
+  expect(await heldRows(cli)).toEqual(held.map((row) => ({ account: broker, ...row })))
 }
 
 function drawing(indexes: number[]) {
@@ -670,6 +711,196 @@ describe('quaestor movement write', () => {
       holdings: [{ account: books.wallet, title: 'VTI', before: 2, after: 0 }],
     })
     expect(bought).toMatchObject({ title: 'VTI', units: 2 })
+  })
+
+  it('the Broker example: a sale beyond what is held is refused and a second title sits beside the first (USD)', async () => {
+    const books = await openBooks()
+    const { cli } = books
+    const broker = await addAccount(cli, 'Broker', 'USD', '5000')
+    await addTitle(cli)
+    await addTitle(cli, 'BTC')
+    const record = (extra: Json) =>
+      write(cli, { movements: [trade(books, { account: broker, ...extra })] })
+
+    await record({ amount: '-3000', units: '10' })
+    await expectBroker(cli, broker, 2000, [{ title: 'VTI', units: 10 }])
+    await record({})
+    await expectBroker(cli, broker, 1400, [{ title: 'VTI', units: 12 }])
+    await record({ amount: '960', units: '-3' })
+    await expectBroker(cli, broker, 2360, [{ title: 'VTI', units: 9 }])
+    const oversale = await record({ amount: '3200', units: '-10' })
+    await expectBroker(cli, broker, 2360, [{ title: 'VTI', units: 9 }])
+    await record({ title: 'BTC', payee: 'BTC', amount: '-12', units: '0.00012345' })
+
+    expect(oversale).toEqual(refusedRun(notEnoughUnits('movements[0]', broker, -1, DAY)))
+    await expectBroker(cli, broker, 2348, [
+      { title: 'BTC', units: 0.00012345 },
+      { title: 'VTI', units: 9 },
+    ])
+  })
+
+  it('a back-dated sale that leaves a later sale short is refused on every item of the write for that title', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    await addTitle(books.cli, 'BTC')
+    await write(books.cli, {
+      movements: [trade(books), sale(books, { amount: '640', units: '-2', date: LATER_DAY })],
+    })
+    const before = await standing(books.cli)
+
+    const run = await write(books.cli, {
+      movements: [
+        sale(books, { date: NEXT_DAY }),
+        spend(books),
+        trade(books, { title: 'BTC', amount: '-12', units: '0.5' }),
+        trade(books, { amount: '-150', units: '0.5', date: LATER_DAY }),
+      ],
+    })
+
+    expect(run).toEqual(
+      refusedRun(
+        notEnoughUnits('movements[0]', books.wallet, -1, LATER_DAY),
+        notEnoughUnits('movements[3]', books.wallet, -1, LATER_DAY),
+      ),
+    )
+    expect(await standing(books.cli)).toEqual(before)
+  })
+
+  it('two sales that each fit alone but not together are refused, both items named', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    await write(books.cli, { movements: [trade(books, { amount: '-900', units: '3' })] })
+    const twoUnits = sale(books, { amount: '640', units: '-2' })
+    const before = await standing(books.cli)
+
+    const alone = await write(books.cli, { movements: [twoUnits] }, '--dry-run')
+    const together = await write(books.cli, { movements: [twoUnits, twoUnits] })
+
+    expect(alone.code).toBe(0)
+    expect(together).toEqual(
+      refusedRun(
+        notEnoughUnits('movements[0]', books.wallet, -1, DAY),
+        notEnoughUnits('movements[1]', books.wallet, -1, DAY),
+      ),
+    )
+    expect(await standing(books.cli)).toEqual(before)
+  })
+
+  it('deleting a buy that a later sale needs is refused', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const [bought, , ride] = await recordedBy(books.cli, {
+      movements: [trade(books), sale(books, { date: NEXT_DAY }), spend(books)],
+    })
+    const before = await standing(books.cli)
+
+    const run = await write(books.cli, { delete: [idOf(bought), idOf(ride)] })
+
+    expect(run).toEqual(refusedRun(notEnoughUnits('delete[0]', books.wallet, -1, NEXT_DAY)))
+    expect(await standing(books.cli)).toEqual(before)
+  })
+
+  it('a correction of a buy that keeps every sale covered is accepted', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const [bought] = await recordedBy(books.cli, {
+      movements: [trade(books), sale(books, { date: NEXT_DAY })],
+    })
+
+    const run = await write(books.cli, {
+      delete: [idOf(bought)],
+      movements: [trade(books, { amount: '-450', units: '1.5' })],
+    })
+
+    expect(run.code).toBe(0)
+    expect(await heldRows(books.cli)).toEqual([{ account: books.wallet, title: 'VTI', units: 0.5 }])
+  })
+
+  it('a sale recorded before a buy on the same day with nothing held is refused', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const buy = trade(books, { amount: '-300', units: '1' })
+
+    const run = await write(books.cli, { movements: [sale(books), buy] })
+    const heldAfterRefusal = await heldRows(books.cli)
+    const reversed = await write(books.cli, { movements: [buy, sale(books)] })
+
+    expect(run).toEqual(
+      refusedRun(
+        notEnoughUnits('movements[0]', books.wallet, -1, DAY),
+        notEnoughUnits('movements[1]', books.wallet, -1, DAY),
+      ),
+    )
+    expect(heldAfterRefusal).toEqual([])
+    expect(reversed.code).toBe(0)
+  })
+
+  it("a buy corrected after the day's sales goes after them", async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const twoUnits = sale(books, { amount: '640', units: '-2' })
+    const [bought] = await recordedBy(books.cli, { movements: [trade(books)] })
+    const [sold] = await recordedBy(books.cli, { movements: [twoUnits] })
+    const before = await standing(books.cli)
+
+    const alone = await write(books.cli, { delete: [idOf(bought)], movements: [trade(books)] })
+    const afterRefusal = await standing(books.cli)
+    const both = await write(books.cli, {
+      delete: [idOf(bought), idOf(sold)],
+      movements: [trade(books), twoUnits],
+    })
+
+    expect(alone).toEqual(
+      refusedRun(
+        notEnoughUnits('delete[0]', books.wallet, -2, DAY),
+        notEnoughUnits('movements[0]', books.wallet, -2, DAY),
+      ),
+    )
+    expect(afterRefusal).toEqual(before)
+    expect(both.code).toBe(0)
+    expect(await heldRows(books.cli)).toEqual([])
+  })
+
+  it('a refused buy or sale in a dry run is refused the same way and leaves nothing', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    await write(books.cli, { movements: [trade(books)] })
+    const before = await standing(books.cli)
+    const fiveUnits = sale(books, { amount: '1600', units: '-5' })
+
+    for (const body of [{ movements: [fiveUnits] }, { movements: [trade(books), fiveUnits] }]) {
+      const dry = await write(books.cli, body, '--dry-run')
+      const real = await write(books.cli, body)
+
+      expect(dry.code).toBe(1)
+      expect(dry).toEqual(real)
+      expect(await standing(books.cli)).toEqual(before)
+    }
+  })
+
+  it('a title is never held below zero: a write is accepted exactly when its units keep the sum at or above 0, for any buys and sales', async () => {
+    await fc.assert(
+      fc.asyncProperty(tradedUnits, async (traded) => {
+        const books = await openBooks()
+        await addTitle(books.cli)
+        let held = 0
+
+        for (const units of traded) {
+          const amount = units > 0 ? '-1' : '1'
+          const run = await write(books.cli, {
+            movements: [trade(books, { amount, units: unitsTextOf(units) })],
+          })
+
+          expect(run.code).toBe(held + units >= 0 ? 0 : 1)
+          if (run.code === 0) held += units
+        }
+
+        const expected =
+          held === 0 ? [] : [{ account: books.wallet, title: 'VTI', units: held / 1e8 }]
+        expect(await heldRows(books.cli)).toEqual(expected)
+      }),
+      { numRuns: 50 },
+    )
   })
 
   it("an account's balance is its opening plus the sum of its movements, for any movements (USD)", async () => {

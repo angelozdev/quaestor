@@ -9,6 +9,8 @@ import {
   MAX_FAULTY_ITEMS,
   MAX_MOVED,
   MAX_MOVEMENT_CENTS,
+  MAX_TRADED_UNITS,
+  MAX_TRADES,
   MAX_WHOLE_PART,
   MOVED_ACCOUNTS,
   MS_PER_DAY,
@@ -30,9 +32,16 @@ export const amountText = fc
 
 const positiveCents = fc.integer({ min: 1, max: MAX_MOVEMENT_CENTS })
 
-const movementCents = fc
-  .tuple(fc.constantFrom(1, -1), positiveCents)
-  .map(([sign, magnitude]) => sign * magnitude)
+function signed(magnitudes: fc.Arbitrary<number>): fc.Arbitrary<number> {
+  return fc.tuple(fc.constantFrom(1, -1), magnitudes).map(([sign, magnitude]) => sign * magnitude)
+}
+
+const movementCents = signed(positiveCents)
+
+export const tradedUnits = fc.array(signed(fc.integer({ min: 1, max: MAX_TRADED_UNITS })), {
+  minLength: 1,
+  maxLength: MAX_TRADES,
+})
 
 function textOf(scaled: number, decimalDigits: number): string {
   const magnitude = Math.abs(scaled)
