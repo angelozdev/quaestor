@@ -17,7 +17,8 @@ A loan account typed `credit` may need them too; that feature decides.
 
 Investments: Angelo wants to record how much he holds of each title, such as VTI,
 VXUS or crypto, instead of only an account's balance, and each buy records the money
-that left the account to pay for it. To be rethought.
+that left the account to pay for it. First only how many of each he holds; what they
+are worth in money comes later. To be rethought.
 
 Legacy rows that no feature claims yet (funds, metas, planned payments, repeating
 rules, the dollar rate) wait in the export and are imported only if a feature
