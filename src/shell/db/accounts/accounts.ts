@@ -2,6 +2,7 @@ import { eq, isNull, sql } from 'drizzle-orm'
 import {
   AlreadyExistsError,
   BalanceNotZeroError,
+  HoldsTitlesError,
   NotFoundError,
   amountOf,
   type AccountDraft,
@@ -10,6 +11,7 @@ import {
 } from '#core/ledger'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
+import { listHoldings } from '../holdings/holdings.ts'
 import { movements } from '../movements/movements.schema.ts'
 import { accounts } from './accounts.schema.ts'
 
@@ -87,6 +89,8 @@ export function archiveAccount(store: Store, id: string, now: Date): AccountRow 
   if (account.archived) return account
   if (account.balance !== 0)
     throw new BalanceNotZeroError(account.id, account.currency, account.balance)
+  const titles = listHoldings(store, account.id).map(({ title, units }) => ({ title, units }))
+  if (titles.length > 0) throw new HoldsTitlesError(account.id, titles)
   return setArchived(store, account, true, now)
 }
 

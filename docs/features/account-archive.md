@@ -35,6 +35,7 @@ an `account edit` command (see Approaches).
   `balance_not_zero` (exit 1), with the `account`, its `currency` and its `balance`, so
   what is left gets recorded first as what it really is: the borrower paid it back, or it
   is written off. Decided by Angelo on 2026-11-25.
+- An account holding a title above zero is refused as `holds_titles` (see `investments.md`).
 - `quaestor account unarchive <code>` opens an archived account again, with `--dry-run`.
 - Archiving an archived account, or unarchiving an active one, changes nothing and shows the
   account as it is (Claude's call, as `category archive` does).

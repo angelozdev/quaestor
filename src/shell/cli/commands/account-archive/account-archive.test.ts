@@ -1,6 +1,14 @@
 import { decode, encode } from '@toon-format/toon'
 import { describe, expect, it } from 'vitest'
-import { addAccount, addCategory, spend, write } from '../../../../../tests/support/books/books.ts'
+import {
+  addAccount,
+  addCategory,
+  addTitle,
+  spend,
+  trade,
+  transfer,
+  write,
+} from '../../../../../tests/support/books/books.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import { alreadyExists, notFound } from '../../../../../tests/support/refusals/refusals.ts'
@@ -32,6 +40,28 @@ function balanceNotZero(account: string): string {
   const message = `account ${account} holds 120.5 USD; only an account at 0 can be archived`
   const error = { code: 'balance_not_zero', account, currency: 'USD', balance: 120.5, message }
   return `env: test\n${encode({ error })}\n`
+}
+
+function holdsTitles(account: string): string {
+  const message = `account ${account} holds 1 title; only an account holding none can be archived`
+  const titles = [{ title: 'VTI', units: 9 }]
+  return `env: test\n${encode({ error: { code: 'holds_titles', account, titles, message } })}\n`
+}
+
+async function walletHoldingVti() {
+  const cli = ledgerCli()
+  const wallet = await addAccount(cli, 'Wallet', 'USD', '0')
+  const savings = await addAccount(cli, 'Savings', 'USD', '600')
+  const food = await addCategory(cli)
+  await addTitle(cli)
+  const funding = transfer(
+    { wallet, savings },
+    { account: savings, amount: '-600' },
+    { account: wallet, amount: '600' },
+  )
+  await write(cli, { transfers: [funding] })
+  await write(cli, { movements: [trade({ wallet, food }, { units: '9' })] })
+  return { cli, wallet, savings, food }
 }
 
 async function listed(cli: LedgerCli, ...flags: string[]) {
@@ -137,6 +167,30 @@ describe('quaestor account archive', () => {
     const run = await archive(cli, wallet)
 
     expectWrite(run, false, { account: alex(wallet, true) })
+  })
+
+  it('an account at 0 holding titles is refused as holds_titles', async () => {
+    const { cli, wallet } = await walletHoldingVti()
+
+    const run = await archive(cli, wallet)
+
+    expect(run).toEqual({ code: 1, stdout: '', stderr: holdsTitles(wallet) })
+    expect(await listed(cli, '--all')).toMatchObject({
+      accounts: expect.arrayContaining([expect.objectContaining({ id: wallet, archived: false })]),
+    })
+  })
+
+  it('an account that sold every title archives', async () => {
+    const { cli, wallet, savings, food } = await walletHoldingVti()
+    await write(cli, {
+      movements: [trade({ wallet, food }, { amount: '600', units: '-9' })],
+      transfers: [transfer({ wallet, savings }, { amount: '-600' }, { amount: '600' })],
+    })
+
+    const run = await archive(cli, wallet)
+
+    expect(run.code).toBe(0)
+    expect(decode(run.stdout)).toMatchObject({ account: { id: wallet, archived: true } })
   })
 
   it('account unarchive opens an archived account and account list shows it again', async () => {

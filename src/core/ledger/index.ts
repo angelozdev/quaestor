@@ -15,6 +15,7 @@ export {
   AlreadyExistsError,
   BalanceNotZeroError,
   GroupNotEmptyError,
+  HoldsTitlesError,
   NotFoundError,
   RefusedWriteError,
 } from './ledger.errors.ts'

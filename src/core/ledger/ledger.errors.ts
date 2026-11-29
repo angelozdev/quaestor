@@ -28,6 +28,17 @@ export class GroupNotEmptyError extends RefusedError {
   }
 }
 
+export class HoldsTitlesError extends RefusedError {
+  constructor(account: string, titles: { title: string; units: number }[]) {
+    const count = titles.length
+    super(
+      'holds_titles',
+      `account ${account} holds ${count} ${count === 1 ? 'title' : 'titles'}; only an account holding none can be archived`,
+      { account, titles },
+    )
+  }
+}
+
 export class NotFoundError extends RefusedError {
   constructor(kind: string, value: string) {
     super('not_found', `${kind} ${value} does not exist`, { kind, value })
