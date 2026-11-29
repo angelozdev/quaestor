@@ -36,7 +36,7 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
 
 2. Transcribe every row: the date the bank shows, the payee as printed, the signed amount in the account's currency. Note the bank's balance and the day it is for.
 
-3. Drop the overlap and what is already recorded. A row is recorded when account, date and amount match a listed movement; match one for one, so two identical rows on screen and one recorded leave one to record. Tell Angelo in one line what you dropped.
+3. Drop the overlap and what is already recorded. A row is recorded when account, date and amount match a listed movement (for a buy or sale, title and units too); match one for one, so two identical rows on screen and one recorded leave one to record. Tell Angelo in one line what you dropped.
 
 4. Propose each row's category and tags from how its payee was categorised before.
 
@@ -85,7 +85,7 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
    The output lists `deleted`, `recorded` and `balances[]` with `account`, `currency`, `before` and `after`. A dry run's codes are not the write's: codes are drawn again on the real write, so never carry a `recorded[].id` from a dry run into a later step.
 
 7. Compare before asking for the yes. For every touched account, set `balances[].after` beside the bank's or broker's balance, to the cent. `after` counts every movement the account has, whatever its date: if some are newer than the bank's balance, take them out of `after` first (`quaestor movement list --account n8d3 --from <next day>`).
-   - Equal: show Angelo each movement (date, payee, amount, category, tags), each deletion, and each account's balance before and after next to the bank's or broker's, and ask for the yes.
+   - Equal: show Angelo each movement (date, payee, amount, category, or title and units, tags), each deletion, and each account's balance before and after next to the bank's or broker's, and ask for the yes.
    - Different: do not ask for the yes. Recheck your transcription first: a row missed or dropped wrongly, a wrong sign, a thousands dot read as a decimal, a pending row. Fix it and dry run again.
    - Still different: the cause is unknown, so there is no yes yet. Do not conclude that the gap predates this write: only a balance the bank itself showed for an earlier point, such as a running-balance column or an earlier statement, can show that, and the bank's balance minus these rows is not one. Investigate with Angelo what is missing, one question per message: a fee, interest, a refund, a movement no screenshot shows. Once found, record it as a real movement with its category (bank interest, a refund, a fee) in the same write, and dry run again. Never add a balancing row and never write with a known difference.
 
@@ -159,7 +159,7 @@ A broker account holds cash and titles (VTI, VXUS, BTC). Its balance is the cash
 
 - The dry run adds `holdings[]` with `account`, `title`, `before` and `after` for every touched title. Compare each `after` with the units the broker's app shows, to the last decimal, as balances are in step 7, and the cash with the app's cash. `after` counts every movement of that title, whatever its date: take newer ones out first.
 - A difference is investigated with Angelo, one question per message, and never adjusted: no row, no changed units to make the cash or the units match. Recheck the transcription first: a sign, a decimal, a trade missed.
-- After the real write, compare again.
+- After the real write, compare again. A title sold back to zero is missing from `holding list`: read a missing row as 0 units.
 
   ```sh
   quaestor holding list --account k7f2
@@ -189,7 +189,7 @@ After the yes, run the same command without `--dry-run`. The dry run's code for 
 
 - Exit 1, with stdout empty: nothing was written. stderr has `error:` with a `code`.
   - `refused`, `invalid_input` and `invalid_json` list every item at fault, such as `movements[2]` or `transfers[0].from`. Fix every listed item, dry run again, and show Angelo the new dry run.
-  - `already_exists` means the account, category or tag name is taken: use the existing one, and read its code from the matching `list`. For an account, use `account list --all`: if it is archived, `account unarchive` it first, as a dry run Angelo approves.
+  - `already_exists` means the account, category or tag name is taken: use the existing one, and read its code from the matching `list`. For an account, use `account list --all`: if it is archived, `account unarchive` it first, as a dry run Angelo approves. A title (`kind: title`) has no list: the symbol in the error is the one to use.
   - The usage codes (`unknown_option`, `unknown_command`, `option_missing_argument`, `missing_command`) mean the command line is wrong: read the message, fix it and run again.
 - A command that fails before opening a store (`invalid_input`, `invalid_json`, the usage codes) prints no `env:` line. No `env:` line means no store was opened, not that the wrong store was.
 - Exit 2: stop and tell Angelo what stderr said. Do not retry or work around it.

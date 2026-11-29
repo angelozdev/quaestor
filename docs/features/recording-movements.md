@@ -224,8 +224,9 @@ Writes:
   Claude open in this repo. It calls the installed `quaestor`, never `pnpm quaestor`.
   Decided by Angelo on 2026-11-24, knowing that a half-finished skill on a branch could
   ask the release for a command it does not have yet.
-- It follows the session above: one question per message; only a bank statement creates
-  a movement, and an app's activity list only helps label one; a row the bank marks as
+- It follows the session above: one question per message; only an account's own statement
+  (a bank's, or a broker's history of buys and sales) creates a movement, and an app's
+  activity list only helps label one; a row the bank marks as
   pending is asked about, not decided.
 
 ## Approaches
