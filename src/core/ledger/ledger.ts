@@ -7,6 +7,8 @@ import {
   ID_LENGTH,
   MAX_PRINTED_CENTS,
   PROBLEM_CODES,
+  UNIT_DIGITS,
+  UNITS_PER_WHOLE,
 } from './ledger.constants.ts'
 import type {
   Account,
@@ -29,10 +31,18 @@ export function isCurrency(code: string): boolean {
   return CURRENCIES.has(code)
 }
 
-export function centsOf(text: string): number {
+function scaledOf(text: string, digits: number): number {
   const [whole = '', decimals = ''] = text.replace('-', '').split('.')
-  const cents = Number(whole) * CENTS_PER_UNIT + Number(decimals.padEnd(DECIMAL_DIGITS, '0'))
-  return text.startsWith('-') ? 0 - cents : cents
+  const scaled = Number(whole) * 10 ** digits + Number(decimals.padEnd(digits, '0'))
+  return text.startsWith('-') ? 0 - scaled : scaled
+}
+
+export function centsOf(text: string): number {
+  return scaledOf(text, DECIMAL_DIGITS)
+}
+
+export function unitsOf(text: string): number {
+  return scaledOf(text, UNIT_DIGITS)
 }
 
 function printed(cents: number, of: string): number {
@@ -54,6 +64,10 @@ export function convertCents(cents: number, rate: number): number {
 
 export function amountOf(cents: number): number {
   return cents / CENTS_PER_UNIT
+}
+
+export function quantityOf(units: number): number {
+  return units / UNITS_PER_WHOLE
 }
 
 function plain(text: string): string {
@@ -102,13 +116,22 @@ function accountChecks(
 }
 
 function categoryChecks(
-  id: string,
+  id: string | null,
   item: string,
   categories: Catalog['categories'],
 ): WriteProblem[] {
+  if (id === null) return []
   const category = categories.get(id)
   if (category === undefined) return [notFound(item, 'category', id)]
   return category.archived ? [archived(item, 'category', category.id)] : []
+}
+
+function titleChecks(
+  symbol: string | null,
+  item: string,
+  titles: Catalog['titles'],
+): WriteProblem[] {
+  return symbol === null || titles.has(symbol) ? [] : [notFound(item, 'title', symbol)]
 }
 
 function tagChecks(half: HalfDraft, item: string, tags: Catalog['tags']): WriteProblem[] {
@@ -118,11 +141,12 @@ function tagChecks(half: HalfDraft, item: string, tags: Catalog['tags']): WriteP
 function movementProblems(
   movement: MovementDraft,
   item: string,
-  { accounts, categories, tags }: Catalog,
+  { accounts, categories, tags, titles }: Catalog,
 ): WriteProblem[] {
   return [
     ...accountChecks(movement, item, accounts),
     ...categoryChecks(movement.category, item, categories),
+    ...titleChecks(movement.title, item, titles),
     ...tagChecks(movement, item, tags),
   ]
 }

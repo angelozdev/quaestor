@@ -5,9 +5,11 @@ export {
   ID_LENGTH,
   LOCAL_CURRENCY,
   MAX_PRINTED_CENTS,
+  MAX_UNITS,
   RATE_PATTERN,
   TAG_PATTERN,
   TITLE_PATTERN,
+  UNITS_PATTERN,
 } from './ledger.constants.ts'
 export {
   AlreadyExistsError,
@@ -25,6 +27,8 @@ export {
   drawCode,
   isCurrency,
   matchesPayee,
+  quantityOf,
+  unitsOf,
 } from './ledger.ts'
 export type {
   Account,
@@ -37,7 +41,7 @@ export type {
   Group,
   GroupDraft,
   GroupKind,
-  HalfDraft,
+  MovementDraft,
   RandomIndex,
   TransferDraft,
   WriteDeps,

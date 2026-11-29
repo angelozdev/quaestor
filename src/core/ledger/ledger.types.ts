@@ -50,12 +50,14 @@ export type MovementDraft = {
   payee: string
   amount: number
   currency: string
-  category: string
+  category: string | null
+  title: string | null
+  units: number | null
   tags: string[]
   note: string | null
 }
 
-export type HalfDraft = Omit<MovementDraft, 'category'>
+export type HalfDraft = Omit<MovementDraft, 'category' | 'title' | 'units'>
 
 export type TransferDraft = { from: HalfDraft; to: HalfDraft }
 
@@ -69,6 +71,7 @@ export type Catalog = {
   accounts: Map<string, Account>
   categories: Map<string, Category>
   tags: Set<string>
+  titles: Set<string>
   movements: Map<string, string[]>
 }
 

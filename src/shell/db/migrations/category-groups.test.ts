@@ -41,7 +41,7 @@ const UNDER_TEST = shippedMigration('category_groups')
 describe('the category_groups upgrade', () => {
   it('the upgrade puts every existing category in its approved group, archived ones by their name', async () => {
     const cli = upgradeCli('category-groups.sql', UNDER_TEST)
-    await cli.before(['movement', 'list'])
+    await cli.before(['account', 'list'])
 
     const { code, stdout } = await cli.after(['category', 'list'])
 
@@ -57,22 +57,52 @@ describe('the category_groups upgrade', () => {
 
   it('the upgrade keeps every movement on its category', async () => {
     const cli = upgradeCli('category-groups.sql', UNDER_TEST)
-    const before = await cli.before(['movement', 'list'])
+    const before = await cli.before(['account', 'list'])
 
     const after = await cli.after(['movement', 'list'])
 
     expect(before.code).toBe(0)
     expect(after.code).toBe(0)
-    expect(after.stdout).toBe(before.stdout)
-    expect(decode(after.stdout)).toMatchObject({
+    expect(decode(after.stdout)).toEqual({
       total: 2,
-      movements: [{ category: 'c041' }, { category: 'c007' }],
+      movements: [
+        {
+          id: 'm002',
+          date: '2026-10-31',
+          account: 'a001',
+          payee: 'Acme Payroll',
+          amount: 5000000,
+          currency: 'COP',
+          category: 'c041',
+          tags: '',
+          note: null,
+          transfer: null,
+          title: null,
+          units: null,
+          balance: 5955000,
+        },
+        {
+          id: 'm001',
+          date: '2026-10-03',
+          account: 'a001',
+          payee: 'Corner Bistro',
+          amount: -45000,
+          currency: 'COP',
+          category: 'c007',
+          tags: '',
+          note: null,
+          transfer: null,
+          title: null,
+          units: null,
+          balance: 955000,
+        },
+      ],
     })
   })
 
   it('a category the list does not name stops the upgrade and leaves the store as it was', async () => {
     const cli = upgradeCli('unknown-category.sql', UNDER_TEST)
-    const before = await cli.before(['movement', 'list'])
+    const before = await cli.before(['account', 'list'])
     const reason = 'NOT NULL constraint failed: categories.group_id'
     const failed = {
       code: 2,
@@ -88,7 +118,7 @@ describe('the category_groups upgrade', () => {
     }
 
     const attempt = await cli.after(['category', 'list'])
-    const untouched = await cli.before(['movement', 'list'])
+    const untouched = await cli.before(['account', 'list'])
     const again = await cli.after(['category', 'list'])
 
     expect(attempt).toEqual(failed)

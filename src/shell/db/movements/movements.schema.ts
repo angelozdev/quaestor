@@ -3,6 +3,7 @@ import { check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-or
 import { accounts } from '../accounts/accounts.schema.ts'
 import { categories } from '../categories/categories.schema.ts'
 import { tags } from '../tags/tags.schema.ts'
+import { titles } from '../titles/titles.schema.ts'
 
 export const movements = sqliteTable(
   'movements',
@@ -17,6 +18,8 @@ export const movements = sqliteTable(
     amount: integer().notNull(),
     categoryId: text('category_id').references(() => categories.id),
     transfer: text(),
+    title: text().references(() => titles.symbol),
+    units: integer(),
     note: text(),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -31,8 +34,12 @@ export const movements = sqliteTable(
     check('movements_payee', sql`length(trim(${table.payee})) > 0`),
     check('movements_amount', sql`${table.amount} <> 0`),
     check(
-      'movements_category_or_transfer',
-      sql`(${table.categoryId} IS NULL) = (${table.transfer} IS NOT NULL)`,
+      'movements_one_kind',
+      sql`((${table.categoryId} IS NOT NULL) + (${table.transfer} IS NOT NULL) + (${table.title} IS NOT NULL)) = 1`,
+    ),
+    check(
+      'movements_units',
+      sql`(${table.title} IS NULL) = (${table.units} IS NULL) AND (${table.units} IS NULL OR (${table.units} <> 0 AND (${table.units} > 0) = (${table.amount} < 0)))`,
     ),
     index('movements_account_date').on(table.accountId, table.date, table.seq),
   ],

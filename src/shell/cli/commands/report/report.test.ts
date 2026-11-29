@@ -1,7 +1,12 @@
 import { decode } from '@toon-format/toon'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { addAccount, addCategory, write } from '../../../../../tests/support/books/books.ts'
+import {
+  addAccount,
+  addCategory,
+  addTitle,
+  write,
+} from '../../../../../tests/support/books/books.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import { invalidInput, notFound } from '../../../../../tests/support/refusals/refusals.ts'
 import {
@@ -9,8 +14,10 @@ import {
   movement,
   record,
   recordMixed,
+  recordTrades,
   report,
   reportBooks,
+  tradeMoves,
   withCodes,
 } from '../../../../../tests/support/reports/reports.ts'
 import type { MixedMove, Report } from '../../../../../tests/support/reports/reports.types.ts'
@@ -152,6 +159,48 @@ categories[2]{id,group,emoji,name,total}:
     expect(before.code).toBe(0)
     expect(moved.code).toBe(0)
     expect(after).toEqual(before)
+  })
+
+  it('a buy or a sale is never spending or income', async () => {
+    const books = await reportBooks()
+    await addTitle(books.cli)
+    await record(
+      books.cli,
+      movement(books.wallet, books.salary, '2026-10-01', '3000', 'USD'),
+      movement(books.wallet, books.restaurants, '2026-10-03', '-10.85', 'USD'),
+    )
+    await books.cli.run(['rate', 'set', 'USD', '4000'])
+    const before = await report(books.cli, ...OCTOBER)
+
+    const traded = await recordTrades(books, [
+      { usd: true, sale: false, cents: 60000, units: 200000000, day: 5 },
+      { usd: true, sale: true, cents: 64000, units: 200000000, day: 20 },
+    ])
+    const after = await report(books.cli, ...OCTOBER)
+
+    expect(before.code).toBe(0)
+    expect(traded.code).toBe(0)
+    expect(after).toEqual(before)
+  })
+
+  it('no buy or sale changes a report, for any buys and sales', async () => {
+    await fc.assert(
+      fc.asyncProperty(mixedMoves({ min: 10, max: 10 }), tradeMoves(), async (moves, trades) => {
+        const books = await reportBooks()
+        await addTitle(books.cli)
+        await recordMixed(books, moves)
+        await books.cli.run(['rate', 'set', 'USD', '4000'])
+        const before = await report(books.cli, ...OCTOBER)
+
+        const traded = await recordTrades(books, trades)
+        const after = await report(books.cli, ...OCTOBER)
+
+        expect(before.code).toBe(0)
+        expect(traded.code).toBe(0)
+        expect(after).toEqual(before)
+      }),
+      { numRuns: 50 },
+    )
   })
 
   it('an opening balance is never spending or income', async () => {

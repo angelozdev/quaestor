@@ -1,11 +1,12 @@
 import { encode } from '@toon-format/toon'
 import fc from 'fast-check'
+import { amountTextOf, unitsTextOf } from '../arbitraries/arbitraries.ts'
 import { addAccount, addCategory, write } from '../books/books.ts'
 import type { Json } from '../books/books.types.ts'
 import { ledgerCli } from '../ledger/ledger.ts'
 import type { LedgerCli } from '../ledger/ledger.types.ts'
-import { MAX_CENTS, MAX_MOVES, REPORT_CATEGORIES } from './reports.constants.ts'
-import type { MixedMove, ReportBooks } from './reports.types.ts'
+import { MAX_CENTS, MAX_MOVES, MAX_UNITS, REPORT_CATEGORIES } from './reports.constants.ts'
+import type { MixedMove, ReportBooks, TradeMove } from './reports.types.ts'
 
 export async function reportBooks(cli = ledgerCli()): Promise<ReportBooks> {
   return {
@@ -60,6 +61,19 @@ export function mixedMoves(months: { min: number; max: number }): fc.Arbitrary<M
   )
 }
 
+export function tradeMoves(): fc.Arbitrary<TradeMove[]> {
+  return fc.array(
+    fc.record({
+      usd: fc.boolean(),
+      sale: fc.boolean(),
+      cents: fc.integer({ min: 1, max: MAX_CENTS }),
+      units: fc.integer({ min: 1, max: MAX_UNITS }),
+      day: fc.integer({ min: 1, max: 28 }),
+    }),
+    { minLength: 1, maxLength: MAX_MOVES },
+  )
+}
+
 function twoDigits(value: number): string {
   return String(value).padStart(2, '0')
 }
@@ -77,4 +91,18 @@ export function recordMixed(books: ReportBooks, moves: MixedMove[]) {
       ),
     ),
   )
+}
+
+export function recordTrades(books: ReportBooks, trades: TradeMove[]) {
+  return write(books.cli, {
+    movements: trades.map(({ usd, sale, cents, units, day }) => ({
+      account: usd ? books.wallet : books.bank,
+      date: `2026-10-${twoDigits(day)}`,
+      payee: 'VTI',
+      amount: amountTextOf(sale ? cents : -cents),
+      currency: usd ? 'USD' : 'COP',
+      title: 'VTI',
+      units: unitsTextOf(sale ? -units : units),
+    })),
+  })
 }

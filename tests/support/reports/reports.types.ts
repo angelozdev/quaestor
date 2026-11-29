@@ -43,6 +43,14 @@ export type Report = {
   categories: CategoryRow[]
 }
 
+export type TradeMove = {
+  usd: boolean
+  sale: boolean
+  cents: number
+  units: number
+  day: number
+}
+
 export type MixedMove = {
   usd: boolean
   cents: number

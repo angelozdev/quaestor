@@ -29,6 +29,6 @@ export function upgradeCli(seedFile: string, underTest: string): UpgradeCli {
     runCli(argv, { dataDir, defaultEnv: 'test', migrationsDir })
   return {
     before: runIn(migrationsFolder(earlier, seed)),
-    after: runIn(migrationsFolder([...earlier, underTest], seed)),
+    after: runIn(migrationsFolder(shippedMigrationNames(), seed)),
   }
 }

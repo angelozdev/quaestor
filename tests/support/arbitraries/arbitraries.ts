@@ -1,7 +1,6 @@
 import fc from 'fast-check'
 import {
   BOOKED_ACCOUNTS,
-  CENTS_PER_UNIT,
   FAULTS,
   ISO_DATE_LENGTH,
   MAX_BOOKED,
@@ -14,6 +13,7 @@ import {
   MOVED_ACCOUNTS,
   MS_PER_DAY,
   SIGNS,
+  UNIT_DECIMAL_DIGITS,
 } from './arbitraries.constants.ts'
 import type { Booked, Fault, Moved, BookedWithDeletes } from './arbitraries.types.ts'
 
@@ -34,10 +34,19 @@ const movementCents = fc
   .tuple(fc.constantFrom(1, -1), positiveCents)
   .map(([sign, magnitude]) => sign * magnitude)
 
+function textOf(scaled: number, decimalDigits: number): string {
+  const magnitude = Math.abs(scaled)
+  const scale = 10 ** decimalDigits
+  const decimals = String(magnitude % scale).padStart(decimalDigits, '0')
+  return `${scaled < 0 ? '-' : ''}${Math.floor(magnitude / scale)}.${decimals}`
+}
+
 export function amountTextOf(cents: number): string {
-  const magnitude = Math.abs(cents)
-  const decimals = String(magnitude % CENTS_PER_UNIT).padStart(MAX_DECIMAL_DIGITS, '0')
-  return `${cents < 0 ? '-' : ''}${Math.floor(magnitude / CENTS_PER_UNIT)}.${decimals}`
+  return textOf(cents, MAX_DECIMAL_DIGITS)
+}
+
+export function unitsTextOf(units: number): string {
+  return textOf(units, UNIT_DECIMAL_DIGITS)
 }
 
 export function dateOnOrAfter(first: string): fc.Arbitrary<string> {

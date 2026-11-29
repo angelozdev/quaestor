@@ -111,8 +111,9 @@ hand, today's balance is exact and the balances before the reset are not.
 
 ## Movements
 
-- A movement has an account, a date, a payee, an amount, a category, zero or more tags
-  and an optional note. The payee and the category are required.
+- A movement has an account, a date, a payee, an amount, a category or, for a buy or a sale,
+  a title and units (see `investments.md`), zero or more tags and an optional note. The payee
+  is required, and so is the category unless the movement is a buy or a sale.
 - The date is the calendar day the bank shows, with no time. Movements on the same day
   keep the order in which they were recorded. Decided by Angelo on 2026-11-24, when he
   dropped the time of day: it can be added later as optional, and every earlier

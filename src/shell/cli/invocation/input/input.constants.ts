@@ -23,6 +23,17 @@ export const TAG_MESSAGE = 'must be lowercase letters, digits, colons and dashes
 export const TITLE_MESSAGE =
   'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
 
+export const UNITS_MESSAGE =
+  'must be units like "2" or "0.00012345": no thousands separator, at most 8 decimals'
+
+export const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 9999999.99999999 either way'
+
+export const OPPOSITE_SIGN_MESSAGE =
+  'must have the opposite sign of amount: units come in when money goes out'
+
+export const CATEGORY_OR_TITLE_MESSAGE =
+  'must not come with a title: a movement has a category or a title'
+
 export const UNKNOWN_KEY_MESSAGE = 'is not a field'
 
 export const ZERO_AMOUNT_MESSAGE = 'must not be 0'

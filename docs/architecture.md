@@ -88,8 +88,9 @@ Written for a reader that is a model, not a person.
   holds no valid JSON, found before a store is opened, with the reason on one line in its
   message; `refused`, 1, when a write breaks a rule, with every item at fault as `errors`,
   each `{code, item, message}` where `item` is the position (`delete[0]`,
-  `movements[2]`, `transfers[0].from`) and `code` is `not_found`, `currency_mismatch`,
-  `before_opening`, `same_account_transfer` or `archived`, and nothing written;
+  `movements[2]`, `transfers[0].from`) and `code` is `not_found` (an account, a category, a
+  tag, a title or a movement the write names), `currency_mismatch`, `before_opening`,
+  `same_account_transfer` or `archived`, and nothing written;
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`
@@ -127,6 +128,12 @@ Written for a reader that is a model, not a person.
   code, has none. A six-decimal rate, as the legacy one, would pass the safe-integer
   limit: 3,000,000 cents (30,000.00 USD) × 4,000,000,000 = 1.2 × 10^16, above 2^53; two
   decimals keep it at 1.2 × 10^12. Decided by Angelo on 2026-11-25.
+- A title's units are written as text, with a dot before at most eight decimals (`"0.00012345"`),
+  and stored as integer hundred-millionths: 2 units is `200000000`. They come back as a number
+  (`0.00012345`), and TOON and JSON print one below 0.000001 in exponent form, so 0.00000001
+  comes back as `1e-8`. Zero units, more decimals than are kept and units beyond
+  9999999.99999999 either way, the most that prints to the last decimal, are refused, never
+  rounded.
 - A report converts each foreign movement on its own through `convertCents`, cents ×
   rate / 100, half a centavo away from zero, and then adds the converted figures. A
   number prints to the cent only up to 15 digits, so a conversion or a total beyond

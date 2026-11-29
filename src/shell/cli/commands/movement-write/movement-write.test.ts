@@ -18,11 +18,13 @@ import type {
 import {
   addAccount,
   addCategory,
+  addTitle,
   bookedMovements,
   list,
   movedTransfers,
   openBooks,
   spend,
+  trade,
   transfer,
   write,
 } from '../../../../../tests/support/books/books.ts'
@@ -57,6 +59,20 @@ const ZERO_MESSAGE = 'must not be 0'
 
 const TOO_LARGE_MESSAGE = 'is too large: at most 90071992547409.91 either way'
 
+const UNITS_MESSAGE =
+  'must be units like "2" or "0.00012345": no thousands separator, at most 8 decimals'
+
+const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 9999999.99999999 either way'
+
+const OPPOSITE_SIGN_MESSAGE =
+  'must have the opposite sign of amount: units come in when money goes out'
+
+const CATEGORY_OR_TITLE_MESSAGE = 'must not come with a title: a movement has a category or a title'
+
+const TITLE_MESSAGE = 'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
+
+const REQUIRED_MESSAGE = 'is required'
+
 type Problem = { code: string; item: string; message: string }
 
 type BalanceChange = { account: string; currency: string; before: number; after: number }
@@ -73,8 +89,14 @@ function recorded(movement: Json, extra: Json = {}): Json {
     tags: '',
     note: null,
     transfer: null,
+    title: null,
+    units: null,
     ...extra,
   }
+}
+
+function tradeRow(movement: Json, units: number): Json {
+  return recorded(movement, { category: null, title: 'VTI', units })
 }
 
 function notFound(item: string, kind: string, id: string): Problem {
@@ -450,6 +472,177 @@ describe('quaestor movement write', () => {
       stdout: '',
       stderr: invalidInput(`movements[0].amount: ${AMOUNT_MESSAGE}`),
     })
+  })
+
+  it('a buy takes money out and records its title and units', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const buy = trade(books)
+
+    const run = await write(books.cli, { movements: [buy] })
+
+    expectWrite(run, false, {
+      deleted: [],
+      recorded: [tradeRow(buy, 2)],
+      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: -479.5 }],
+    })
+    expect(recordedRows(run)[0]).toMatchObject({
+      category: null,
+      title: 'VTI',
+      units: 2,
+      amount: -600,
+    })
+  })
+
+  it('a sale brings money in and takes units out', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    await write(books.cli, { movements: [trade(books)] })
+    const sale = trade(books, { amount: '640', units: '-2' })
+
+    const run = await write(books.cli, { movements: [sale] })
+
+    expectWrite(run, false, {
+      deleted: [],
+      recorded: [tradeRow(sale, -2)],
+      balances: [{ account: books.wallet, currency: 'USD', before: -479.5, after: 160.5 }],
+    })
+  })
+
+  it('units keep 8 decimals', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const small = trade(books, { amount: '-12', units: '0.00012345' })
+
+    const run = await write(books.cli, { movements: [small] })
+
+    expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345)])
+  })
+
+  it('units reach 9999999.99999999 either way', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const largest = trade(books, { units: '9999999.99999999' })
+    const smallest = trade(books, { amount: '600', units: '-9999999.99999999' })
+
+    const run = await write(books.cli, { movements: [largest, smallest] })
+
+    expect(recordedRows(run)).toEqual([
+      tradeRow(largest, 9999999.99999999),
+      tradeRow(smallest, -9999999.99999999),
+    ])
+  })
+
+  it.for([
+    [
+      'a title with a category',
+      (books: Books) => trade(books, { category: books.food }),
+      `title: ${CATEGORY_OR_TITLE_MESSAGE}`,
+    ],
+    [
+      'units without a title',
+      (books: Books) => spend(books, { units: '2' }),
+      `title: ${REQUIRED_MESSAGE}`,
+    ],
+    [
+      'a title without units',
+      (books: Books) => trade(books, { units: undefined }),
+      `units: ${REQUIRED_MESSAGE}`,
+    ],
+    [
+      'units with the sign of the amount',
+      (books: Books) => trade(books, { amount: '600' }),
+      `units: ${OPPOSITE_SIGN_MESSAGE}`,
+    ],
+    ['units of 0', (books: Books) => trade(books, { units: '0' }), `units: ${ZERO_MESSAGE}`],
+    [
+      'units with 9 decimals',
+      (books: Books) => trade(books, { units: '0.000000001' }),
+      `units: ${UNITS_MESSAGE}`,
+    ],
+    [
+      'units with a decimal comma',
+      (books: Books) => trade(books, { units: '1,5' }),
+      `units: ${UNITS_MESSAGE}`,
+    ],
+    [
+      'units beyond 9999999.99999999',
+      (books: Books) => trade(books, { units: '10000000' }),
+      `units: ${UNITS_TOO_LARGE_MESSAGE}`,
+    ],
+    [
+      'a title in lowercase',
+      (books: Books) => trade(books, { title: 'vti' }),
+      `title: ${TITLE_MESSAGE}`,
+    ],
+  ] as const)('a movement with %s is refused', async ([, movement, issue]) => {
+    const books = await openBooks()
+
+    const run = await write(books.cli, { movements: [movement(books)] })
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: invalidInput(`movements[0].${issue}`),
+    })
+  })
+
+  it('units given as a number is refused', async () => {
+    const books = await openBooks()
+
+    const run = await write(books.cli, { movements: [trade(books, { units: 2 })] })
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: invalidInput(`movements[0].units: ${UNITS_MESSAGE}`),
+    })
+  })
+
+  it('a title nobody added is refused as not_found', async () => {
+    const books = await openBooks()
+
+    const run = await write(books.cli, { movements: [trade(books, { title: 'VXSU' })] })
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: refused(notFound('movements[0]', 'title', 'VXSU')),
+    })
+  })
+
+  it('a buy in an archived account or another currency is refused', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    await archiveSavings(books)
+
+    const run = await write(books.cli, {
+      movements: [trade(books, { account: books.savings }), trade(books, { currency: 'COP' })],
+    })
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: refused(
+        { code: 'archived', item: 'movements[0]', message: `account ${books.savings} is archived` },
+        wrongCurrency('movements[1]', books.wallet, 'USD', 'COP'),
+      ),
+    })
+  })
+
+  it('a buy is deleted like any movement and its cash comes back (USD)', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const [bought] = await recordedBy(books.cli, { movements: [trade(books)] })
+
+    const run = await write(books.cli, { delete: [idOf(bought)] })
+
+    expectWrite(run, false, {
+      deleted: [bought],
+      recorded: [],
+      balances: [walletBack(books, -479.5, 120.5)],
+    })
+    expect(bought).toMatchObject({ title: 'VTI', units: 2 })
   })
 
   it("an account's balance is its opening plus the sum of its movements, for any movements (USD)", async () => {

@@ -12,6 +12,10 @@ export const AMOUNT_PATTERN = /^-?\d+(\.\d{1,2})?$/
 
 export const MAX_PRINTED_CENTS = 999_999_999_999_999
 
+export const UNITS_PATTERN = /^-?\d+(\.\d{1,8})?$/
+
+export const MAX_UNITS = 999_999_999_999_999
+
 export const RATE_PATTERN = /^\d+(\.\d{1,2})?$/
 
 export const TAG_PATTERN = /^[a-z0-9:-]+$/
@@ -20,7 +24,11 @@ export const TITLE_PATTERN = /^[A-Z0-9.-]{1,12}$/
 
 export const DECIMAL_DIGITS = 2
 
+export const UNIT_DIGITS = 8
+
 export const CENTS_PER_UNIT = 100
+
+export const UNITS_PER_WHOLE = 100_000_000
 
 export const CURRENCIES = new Set(Intl.supportedValuesOf('currency'))
 

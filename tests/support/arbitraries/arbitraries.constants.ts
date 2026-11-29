@@ -10,7 +10,7 @@ export const MAX_DAYS_AFTER = 700
 
 export const MS_PER_DAY = 86_400_000
 
-export const CENTS_PER_UNIT = 100
+export const UNIT_DECIMAL_DIGITS = 8
 
 export const ISO_DATE_LENGTH = 10
 

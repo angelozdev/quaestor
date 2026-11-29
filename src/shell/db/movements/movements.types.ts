@@ -9,6 +9,8 @@ export type MovementRow = {
   tags: string
   note: string | null
   transfer: string | null
+  title: string | null
+  units: number | null
 }
 
 export type ListedMovement = MovementRow & { balance: number }

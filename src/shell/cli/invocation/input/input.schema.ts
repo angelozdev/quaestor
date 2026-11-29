@@ -3,11 +3,14 @@ import {
   AMOUNT_PATTERN,
   LOCAL_CURRENCY,
   MAX_PRINTED_CENTS,
+  MAX_UNITS,
   RATE_PATTERN,
   TAG_PATTERN,
   TITLE_PATTERN,
+  UNITS_PATTERN,
   centsOf,
   isCurrency,
+  unitsOf,
 } from '#core/ledger'
 import {
   AMOUNT_MESSAGE,
@@ -22,7 +25,10 @@ import {
   REQUIRED_MESSAGE,
   TAG_MESSAGE,
   TITLE_MESSAGE,
+  UNITS_MESSAGE,
+  UNITS_TOO_LARGE_MESSAGE,
   UNKNOWN_KEY_MESSAGE,
+  ZERO_AMOUNT_MESSAGE,
 } from './input.constants.ts'
 
 function wrongOr(message: string) {
@@ -44,6 +50,13 @@ export const amountText = z
   .regex(AMOUNT_PATTERN, AMOUNT_MESSAGE)
   .transform(centsOf)
   .refine(Number.isSafeInteger, { error: AMOUNT_TOO_LARGE_MESSAGE, abort: true })
+
+export const unitsText = z
+  .string(wrongOr(UNITS_MESSAGE))
+  .regex(UNITS_PATTERN, UNITS_MESSAGE)
+  .transform(unitsOf)
+  .refine((units) => units !== 0, { error: ZERO_AMOUNT_MESSAGE, abort: true })
+  .refine((units) => Math.abs(units) <= MAX_UNITS, { error: UNITS_TOO_LARGE_MESSAGE, abort: true })
 
 export const currencyCode = z.string(wrongOr(CURRENCY_MESSAGE)).refine(isCurrency, CURRENCY_MESSAGE)
 

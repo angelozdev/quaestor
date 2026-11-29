@@ -5,10 +5,12 @@ import { booked, dateOnOrAfter } from '../../../../../tests/support/arbitraries/
 import { OPENING_DATE } from '../../../../../tests/support/books/books.constants.ts'
 import {
   addCategory,
+  addTitle,
   bookedMovements,
   list,
   openBooks,
   spend,
+  trade,
   transfer,
   write,
 } from '../../../../../tests/support/books/books.ts'
@@ -90,6 +92,17 @@ describe('quaestor movement list', () => {
       withBalance(ride, 108),
     ])
     expect(refund?.tags).toBe('who:alex trip:lima-2026')
+  })
+
+  it('movement list shows a buy with its title and units', async () => {
+    const books = await openBooks()
+    await addTitle(books.cli)
+    const [buy] = await recordAll(books, [trade(books)])
+
+    const run = await list(books.cli, '--account', books.wallet)
+
+    expectListing(run, [withBalance(buy, -479.5)])
+    expect(buy).toMatchObject({ category: null, title: 'VTI', units: 2, amount: -600 })
   })
 
   it("a transfer is listed in each account, with the other half's code and no category (USD and COP)", async () => {

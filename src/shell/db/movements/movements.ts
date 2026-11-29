@@ -20,9 +20,10 @@ import {
   amountOf,
   checkWrite,
   matchesPayee,
+  quantityOf,
   type AccountRow,
   type Catalog,
-  type HalfDraft,
+  type MovementDraft,
   type TransferDraft,
   type WriteDeps,
   type WriteRequest,
@@ -34,6 +35,7 @@ import { listCategories } from '../categories/categories.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
 import { listTags } from '../tags/tags.ts'
+import { listTitles } from '../titles/titles.ts'
 import { TAG_SEPARATOR } from './movements.constants.ts'
 import { movementTags, movements } from './movements.schema.ts'
 import type {
@@ -60,7 +62,11 @@ const MOVEMENT_FIELDS = {
   tags: TAGS,
   note: movements.note,
   transfer: partner.id,
+  title: movements.title,
+  units: movements.units,
 }
+
+const NO_KIND = { category: null, title: null, units: null }
 
 const PARTNER_IS_LIVE = and(
   eq(partner.transfer, movements.transfer),
@@ -69,7 +75,11 @@ const PARTNER_IS_LIVE = and(
 )
 
 function rowOf<T extends MovementRow>(stored: T): T {
-  return { ...stored, amount: amountOf(stored.amount) }
+  return {
+    ...stored,
+    amount: amountOf(stored.amount),
+    units: stored.units === null ? null : quantityOf(stored.units),
+  }
 }
 
 function deleteTargets(store: Store, codes: string[]): Map<string, string[]> {
@@ -89,13 +99,14 @@ function loadCatalog(store: Store, request: WriteRequest): Catalog {
     accounts: new Map(listAccounts(store).map((account) => [account.id, account])),
     categories: new Map(listCategories(store).map((category) => [category.id, category])),
     tags: new Set(listTags(store)),
+    titles: new Set(listTitles(store)),
     movements: deleteTargets(store, request.delete),
   }
 }
 
 function insertMovement(
   store: Store,
-  draft: HalfDraft & { category: string | null },
+  draft: MovementDraft,
   { randomIndex, now }: WriteDeps,
   transfer: string | null = null,
 ): MovementRow {
@@ -113,6 +124,8 @@ function insertMovement(
           amount: draft.amount,
           categoryId: draft.category,
           transfer,
+          title: draft.title,
+          units: draft.units,
           note: draft.note,
           createdAt: instant,
           updatedAt: instant,
@@ -138,6 +151,8 @@ function insertMovement(
     tags: draft.tags.join(TAG_SEPARATOR),
     note: draft.note,
     transfer,
+    title: draft.title,
+    units: draft.units,
   })
 }
 
@@ -158,8 +173,8 @@ function changesBetween(before: AccountRow[], after: AccountRow[]): BalanceChang
 
 function insertTransfer(store: Store, { from, to }: TransferDraft, deps: WriteDeps): MovementRow[] {
   const key = crypto.randomUUID()
-  const leaving = insertMovement(store, { ...from, category: null }, deps, key)
-  const arriving = insertMovement(store, { ...to, category: null }, deps, key)
+  const leaving = insertMovement(store, { ...from, ...NO_KIND }, deps, key)
+  const arriving = insertMovement(store, { ...to, ...NO_KIND }, deps, key)
   return [
     { ...leaving, transfer: arriving.id },
     { ...arriving, transfer: leaving.id },

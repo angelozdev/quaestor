@@ -39,6 +39,11 @@ export async function addCategory(
   return added(cli, argv, 'category')
 }
 
+export async function addTitle(cli: LedgerCli, symbol = 'VTI'): Promise<string> {
+  await cli.run(['title', 'add', symbol])
+  return symbol
+}
+
 export async function openBooks(cli = ledgerCli()): Promise<Books> {
   return {
     cli,
@@ -64,6 +69,17 @@ export function spend(books: Spender, extra: Json = {}): Json {
     category: books.food,
     ...extra,
   }
+}
+
+export function trade(books: Spender, extra: Json = {}): Json {
+  return spend(books, {
+    category: undefined,
+    payee: 'VTI',
+    amount: '-600',
+    title: 'VTI',
+    units: '2',
+    ...extra,
+  })
 }
 
 export function bookedMovements(books: Books, items: Booked[]): Json[] {

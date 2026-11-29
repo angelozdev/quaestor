@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import {
   ARRIVING_AMOUNT_MESSAGE,
+  CATEGORY_OR_TITLE_MESSAGE,
   LEAVING_AMOUNT_MESSAGE,
   NOTHING_TO_WRITE_MESSAGE,
+  OPPOSITE_SIGN_MESSAGE,
   REPEATED_MESSAGE,
+  REQUIRED_MESSAGE,
   ZERO_AMOUNT_MESSAGE,
 } from '../../invocation/input/input.constants.ts'
 import {
@@ -12,6 +15,8 @@ import {
   fields,
   requiredText,
   tagText,
+  titleText,
+  unitsText,
 } from '../../invocation/input/input.schema.ts'
 
 const movementAmount = amountText.refine((cents) => cents !== 0, {
@@ -33,21 +38,59 @@ const tagList = z
   })
   .default([])
 
-const movement = fields({
+function orNull<T extends z.ZodType>(schema: T) {
+  return schema.nullish().transform((value) => value ?? null)
+}
+
+const KIND_FIELDS = ['category', 'title', 'units', 'amount']
+
+function kindFieldsAreValid({ issues }: z.core.ParsePayload): boolean {
+  return issues.every(({ path }) => !KIND_FIELDS.includes(String(path?.[0])))
+}
+
+const base = {
   account: requiredText,
   date: dateText,
   payee: requiredText,
   amount: movementAmount,
   currency: requiredText,
-  category: requiredText,
   tags: tagList,
-  note: z
-    .string()
-    .nullish()
-    .transform((note) => note ?? null),
-})
+  note: orNull(z.string()),
+}
 
-const half = movement.omit({ category: true })
+const movement = fields({
+  ...base,
+  category: orNull(requiredText),
+  title: orNull(titleText),
+  units: orNull(unitsText),
+})
+  .refine(({ category, title }) => category === null || title === null, {
+    error: CATEGORY_OR_TITLE_MESSAGE,
+    path: ['title'],
+    when: kindFieldsAreValid,
+  })
+  .refine(({ category, title }) => category !== null || title !== null, {
+    error: REQUIRED_MESSAGE,
+    path: ['category'],
+    when: kindFieldsAreValid,
+  })
+  .refine(({ title, units }) => title === null || units !== null, {
+    error: REQUIRED_MESSAGE,
+    path: ['units'],
+    when: kindFieldsAreValid,
+  })
+  .refine(({ title, units }) => units === null || title !== null, {
+    error: REQUIRED_MESSAGE,
+    path: ['title'],
+    when: kindFieldsAreValid,
+  })
+  .refine(({ units, amount }) => units === null || units > 0 === amount < 0, {
+    error: OPPOSITE_SIGN_MESSAGE,
+    path: ['units'],
+    when: kindFieldsAreValid,
+  })
+
+const half = fields(base)
 
 const transfer = fields({
   from: half.extend({
