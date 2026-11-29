@@ -14,6 +14,7 @@ import { groupAddCommand } from '../commands/group-add/group-add.ts'
 import { groupDeleteCommand } from '../commands/group-delete/group-delete.ts'
 import { groupEditCommand } from '../commands/group-edit/group-edit.ts'
 import { groupListCommand } from '../commands/group-list/group-list.ts'
+import { holdingListCommand } from '../commands/holding-list/holding-list.ts'
 import { movementListCommand } from '../commands/movement-list/movement-list.ts'
 import { movementWriteCommand } from '../commands/movement-write/movement-write.ts'
 import { rateSetCommand } from '../commands/rate-set/rate-set.ts'
@@ -46,6 +47,7 @@ const COMMANDS: CliCommand[] = [
   titleAddCommand,
   movementListCommand,
   movementWriteCommand,
+  holdingListCommand,
   reportCommand,
   rateSetCommand,
 ]

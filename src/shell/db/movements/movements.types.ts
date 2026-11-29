@@ -1,3 +1,5 @@
+import type { HoldingChange } from '../holdings/holdings.types.ts'
+
 export type MovementRow = {
   id: string
   date: string
@@ -31,4 +33,5 @@ export type WriteResult = {
   deleted: MovementRow[]
   recorded: MovementRow[]
   balances: BalanceChange[]
+  holdings: HoldingChange[]
 }

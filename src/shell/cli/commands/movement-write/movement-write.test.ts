@@ -308,7 +308,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [recorded(spending)],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 108 }],
+      balances: [walletBack(books, 120.5, 108)],
+      holdings: [],
     })
     expect(balancesById(listed)).toEqual({
       [books.bank]: 1000000,
@@ -328,7 +329,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [recorded(spending, { tags: 'trip:lima-2026 who:alex', note: 'cambio a 4.000' })],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 108 }],
+      balances: [walletBack(books, 120.5, 108)],
+      holdings: [],
     })
   })
 
@@ -353,7 +355,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [recorded(refund), recorded(dinner)],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 90.5 }],
+      balances: [walletBack(books, 120.5, 90.5)],
+      holdings: [],
     })
   })
 
@@ -367,7 +370,8 @@ describe('quaestor movement write', () => {
     expectWrite(dry, true, {
       deleted: [],
       recorded: [recorded(spending)],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 108 }],
+      balances: [walletBack(books, 120.5, 108)],
+      holdings: [],
     })
     expect(await accountsText(books.cli)).toBe(before)
   })
@@ -388,6 +392,7 @@ describe('quaestor movement write', () => {
       deleted: [],
       recorded: [recorded(first), recorded(second), recorded(third)],
       balances: touched.toSorted((a, b) => (a.account < b.account ? -1 : 1)),
+      holdings: [],
     })
   })
 
@@ -439,7 +444,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [recorded(spending, { amount: -30.39 })],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 90.11 }],
+      balances: [walletBack(books, 120.5, 90.11)],
+      holdings: [],
     })
     expect(balancesById(listed)[books.wallet]).toBe(90.11)
   })
@@ -502,7 +508,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [tradeRow(buy, 2)],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: -479.5 }],
+      balances: [walletBack(books, 120.5, -479.5)],
+      holdings: [{ account: books.wallet, title: 'VTI', before: 0, after: 2 }],
     })
     expect(recordedRows(run)[0]).toMatchObject({
       category: null,
@@ -523,7 +530,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [tradeRow(sale, -2)],
-      balances: [{ account: books.wallet, currency: 'USD', before: -479.5, after: 160.5 }],
+      balances: [walletBack(books, -479.5, 160.5)],
+      holdings: [{ account: books.wallet, title: 'VTI', before: 2, after: 0 }],
     })
   })
 
@@ -659,6 +667,7 @@ describe('quaestor movement write', () => {
       deleted: [bought],
       recorded: [],
       balances: [walletBack(books, -479.5, 120.5)],
+      holdings: [{ account: books.wallet, title: 'VTI', before: 2, after: 0 }],
     })
     expect(bought).toMatchObject({ title: 'VTI', units: 2 })
   })
@@ -716,6 +725,7 @@ describe('quaestor movement write', () => {
       deleted: [],
       recorded: recordedHalves(run, moving),
       balances: walletToSavings(books),
+      holdings: [],
     })
     expect(balancesById(listed)).toEqual({
       [books.bank]: 1000000,
@@ -741,6 +751,7 @@ describe('quaestor movement write', () => {
         { account: books.wallet, currency: 'USD', before: 120.5, after: 20.5 },
         { account: books.bank, currency: 'COP', before: 1000000, after: 1400000 },
       ].toSorted(byAccount),
+      holdings: [],
     })
   })
 
@@ -784,6 +795,7 @@ describe('quaestor movement write', () => {
       deleted: [],
       recorded: recordedHalves(dry, moving),
       balances: walletToSavings(books),
+      holdings: [],
     })
     expect(await accountsText(books.cli)).toBe(before)
     expect((await list(books.cli)).stdout).toBe(listedBefore)
@@ -803,6 +815,7 @@ describe('quaestor movement write', () => {
         { account: books.wallet, currency: 'USD', before: 120.5, after: 98 },
         { account: books.savings, currency: 'USD', before: 0, after: 10 },
       ].toSorted(byAccount),
+      holdings: [],
     })
   })
 
@@ -1099,7 +1112,8 @@ describe('quaestor movement write', () => {
     expectWrite(run, false, {
       deleted: [],
       recorded: [recorded(spending)],
-      balances: [{ account: books.wallet, currency: 'USD', before: 120.5, after: 108 }],
+      balances: [walletBack(books, 120.5, 108)],
+      holdings: [],
     })
   })
 
@@ -1113,6 +1127,7 @@ describe('quaestor movement write', () => {
       deleted: [],
       recorded: [recorded(deposit)],
       balances: [{ account: books.bank, currency: 'COP', before: 1000000, after: 1002000 }],
+      holdings: [],
     })
   })
 
@@ -1185,6 +1200,7 @@ describe('quaestor movement write', () => {
       deleted: [ride],
       recorded: [],
       balances: [walletBack(books, 98, 110.5)],
+      holdings: [],
     })
     expect(balancesById(listed)[books.wallet]).toBe(110.5)
     expect(decode(remaining.stdout)).toEqual({
@@ -1224,6 +1240,7 @@ describe('quaestor movement write', () => {
         walletBack(books, 110.5, 120.5),
         { account: books.savings, currency: 'USD', before: 10, after: 0 },
       ].toSorted(byAccount),
+      holdings: [],
     })
     expect(balancesById(listed)).toEqual({
       [books.bank]: 1000000,
@@ -1254,6 +1271,7 @@ describe('quaestor movement write', () => {
         walletBack(books, 85.5, 108),
         { account: books.savings, currency: 'USD', before: 10, after: 0 },
       ].toSorted(byAccount),
+      holdings: [],
     })
     expect(decode((await list(books.cli)).stdout)).toMatchObject({
       total: 1,
@@ -1280,6 +1298,7 @@ describe('quaestor movement write', () => {
       deleted: [ride],
       recorded: [recorded(correcting, { id: '6789' })],
       balances: [walletBack(books, 108, 105.5)],
+      holdings: [],
     })
     expect(balancesById(listed)[books.wallet]).toBe(105.5)
     expect(decode((await list(cli)).stdout)).toEqual({
@@ -1302,6 +1321,7 @@ describe('quaestor movement write', () => {
         walletBack(books, 108, 120.5),
         { account: books.savings, currency: 'USD', before: 0, after: -15 },
       ].toSorted(byAccount),
+      holdings: [],
     })
   })
 
@@ -1355,6 +1375,7 @@ describe('quaestor movement write', () => {
       deleted: [ride],
       recorded: [],
       balances: [walletBack(books, 108, 120.5)],
+      holdings: [],
     })
     expect(untouched).toBe(before)
     expect(untouchedList).toBe(listedBefore)

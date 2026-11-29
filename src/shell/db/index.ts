@@ -15,6 +15,7 @@ export {
 export { closeStore, inTransaction, openStore } from './database/database.ts'
 export type { Store } from './database/database.types.ts'
 export { deleteGroup, insertGroup, listGroups, updateGroup } from './groups/groups.ts'
+export { listHoldings } from './holdings/holdings.ts'
 export { countedMovements, listMovements, writeMovements } from './movements/movements.ts'
 export { listRates, setRate } from './rates/rates.ts'
 export { insertTag, listTags } from './tags/tags.ts'

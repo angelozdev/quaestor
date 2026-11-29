@@ -11,5 +11,6 @@ export const COMMAND_GROUPS = {
   tag: 'tags a movement can carry',
   title: 'titles an account can hold, such as VTI',
   movement: 'movements and transfers',
+  holding: 'the titles each account holds',
   rate: 'rates from a foreign currency to COP',
 } as const
