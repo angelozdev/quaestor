@@ -22,7 +22,10 @@ the titles are worth today; that needs a price per title and is not in this feat
 
 Prices, what titles are worth in money, gain or loss, what was paid per title, average
 cost, a history of prices, a fee inside a buy, splits, a title bought from one account and
-held in another, crypto held outside a broker, and any total across titles or currencies.
+held in another, crypto held outside a broker, any total across titles or currencies, and a
+change in units with no cash, such as a reinvested dividend, a reward or a fee taken in
+units: Angelo knows of none in his broker's history (2026-11-28). If the rebuild finds
+one, it stops and this feature is extended before the row is recorded.
 
 ## What must never happen
 
