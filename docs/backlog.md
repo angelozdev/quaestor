@@ -4,13 +4,7 @@ Only what is still to do, in order. A finished item is deleted; git keeps the
 history. Each feature is rethought from scratch in its own conversation before it
 is built; nothing here inherits a rule from the legacy app.
 
-## 1. Retire the legacy app
-
-`rebuild` became `main` on 2026-11-25. What remains is Angelo's: the legacy
-container stops for good, and GitHub Support is asked to purge the old commits
-still reachable by SHA.
-
-## 2. Next features
+## 1. Next features
 
 Rethought one at a time once recording works, in an order chosen then. What Angelo
 said he will ask Claude:
