@@ -61,7 +61,7 @@ one, it stops and this feature is extended before the row is recorded.
 - Units are written as text, as amounts are: `"2"`, `"0.5"`, `"0.00012345"`, a dot before
   at most 9 decimals and no thousands separator, and given back as a number. Decided by
   Angelo on 2026-12-14: his broker prints units with nine decimals, such as a buy of
-  0.999414919 VTI, so the eight decimals first chosen could not record its history. A tenth
+  0.123456789 VTI, so the eight decimals first chosen could not record its history. A tenth
   decimal is refused as `invalid_input`, never rounded or cut. TOON and JSON print a number
   below 0.000001 in exponent form: 0.000000001 units comes back as `1e-9` (Claude's call: a
   model reads it as well as a plain decimal).
@@ -72,8 +72,8 @@ one, it stops and this feature is extended before the row is recorded.
   9999999.99999999 to 999999.999999999, decided by Angelo on 2026-12-14.
 - Zero units are refused.
 
-Example, invented: Broker holds 2,000.00 USD and 10 VTI. Buying 0.999414919 VTI for 299.50
-USD leaves 1,700.50 USD and 10.999414919 VTI. Writing 0.0000000001 VTI is refused: ten
+Example, invented: Broker holds 2,000.00 USD and 10 VTI. Buying 0.123456789 VTI for 299.50
+USD leaves 1,700.50 USD and 10.123456789 VTI. Writing 0.0000000001 VTI is refused: ten
 decimals.
 
 ## Buying and selling

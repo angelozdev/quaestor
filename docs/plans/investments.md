@@ -530,9 +530,9 @@ A named exception: a check, no code. Nothing it shows goes into the repo.
 ### Task 9: units keep nine decimals
 
 Built on branch `units-nine-decimals`, cut from `main`, not on `investments`. Decided by Angelo on
-2026-12-14, because his broker prints units with nine decimals (a buy of 0.999414919 VTI) and
+2026-12-14, because his broker prints units with nine decimals (a buy of 0.123456789 VTI) and
 eight could not record its history. One user-visible behaviour through every layer: writing a
-buy of 0.999414919 VTI works and a holding prints it to the last decimal. The scale and its
+buy of 0.123456789 VTI works and a holding prints it to the last decimal. The scale and its
 migration land in one commit: sources that read billionths from a store still holding
 hundred-millionths would show every stored unit ten times too small.
 
@@ -575,18 +575,18 @@ output of the sources at hundred-millionths and from the encoder on the new figu
 against the finished code (Step 6): stdout, stderr and exit code are as written here, with the
 random ids and `env: test` standing for the real ones.
 
-A buy of 0.999414919 VTI for 299.50 USD in `k7f2`, which held 2,000.00 USD and 10 VTI, as
+A buy of 0.123456789 VTI for 299.50 USD in `k7f2`, which held 2,000.00 USD and 10 VTI, as
 `movement write --dry-run`; stderr `env: test`, exit 0:
 
 ```
 dryRun: true
 deleted: []
 recorded[1]{id,date,account,payee,amount,currency,category,tags,note,transfer,title,units}:
-  m4q8,2026-12-02,k7f2,VTI,-299.5,USD,null,"",null,null,VTI,0.999414919
+  m4q8,2026-12-02,k7f2,VTI,-299.5,USD,null,"",null,null,VTI,0.123456789
 balances[1]{account,currency,before,after}:
   k7f2,USD,2000,1700.5
 holdings[1]{account,title,before,after}:
-  k7f2,VTI,10,10.999414919
+  k7f2,VTI,10,10.123456789
 ```
 
 The same write with `"units": "0.0000000001"`: stdout empty, exit 1, and stderr only the error

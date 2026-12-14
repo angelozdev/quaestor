@@ -581,14 +581,14 @@ describe('quaestor movement write', () => {
     const books = await openBooks()
     await addTitle(books.cli)
     const small = trade(books, { amount: '-12', units: '0.00012345' })
-    const fine = trade(books, { amount: '-299.5', units: '0.999414919' })
+    const fine = trade(books, { amount: '-299.5', units: '0.123456789' })
 
     const run = await write(books.cli, { movements: [small, fine] })
 
-    expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345), tradeRow(fine, 0.999414919)])
+    expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345), tradeRow(fine, 0.123456789)])
   })
 
-  it('the Broker example with nine decimals: a buy of 0.999414919 VTI leaves 10.999414919 VTI', async () => {
+  it('the Broker example with nine decimals: a buy of 0.123456789 VTI leaves 10.123456789 VTI', async () => {
     const books = await openBooks()
     const { cli } = books
     const broker = await addAccount(cli, 'Broker', 'USD', '5000')
@@ -596,15 +596,15 @@ describe('quaestor movement write', () => {
     await write(cli, {
       movements: [trade(books, { account: broker, amount: '-3000', units: '10' })],
     })
-    const buy = trade(books, { account: broker, amount: '-299.5', units: '0.999414919' })
+    const buy = trade(books, { account: broker, amount: '-299.5', units: '0.123456789' })
 
     const dry = await write(cli, { movements: [buy] }, '--dry-run')
 
     expectWrite(dry, true, {
       deleted: [],
-      recorded: [tradeRow(buy, 0.999414919)],
+      recorded: [tradeRow(buy, 0.123456789)],
       balances: [{ account: broker, currency: 'USD', before: 2000, after: 1700.5 }],
-      holdings: [{ account: broker, title: 'VTI', before: 10, after: 10.999414919 }],
+      holdings: [{ account: broker, title: 'VTI', before: 10, after: 10.123456789 }],
     })
     await expectBroker(cli, broker, 2000, [{ title: 'VTI', units: 10 }])
   })
