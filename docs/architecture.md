@@ -135,13 +135,16 @@ Written for a reader that is a model, not a person.
   code, has none. A six-decimal rate, as the legacy one, would pass the safe-integer
   limit: 3,000,000 cents (30,000.00 USD) × 4,000,000,000 = 1.2 × 10^16, above 2^53; two
   decimals keep it at 1.2 × 10^12. Decided by Angelo on 2026-11-25.
-- A title's units are written as text, with a dot before at most eight decimals (`"0.00012345"`),
-  and stored as integer hundred-millionths: 2 units is `200000000`. They come back as a number
-  (`0.00012345`), and TOON and JSON print one below 0.000001 in exponent form, so 0.00000001
-  comes back as `1e-8`. Zero units, more decimals than are kept and units beyond
-  9999999.99999999 either way, the most that prints to the last decimal, are refused, never
-  rounded. A title's total beyond it cannot print either, so it fails as `unexpected` (exit 2)
-  instead of printing a figure off by a decimal.
+- A title's units are written as text, with a dot before at most nine decimals (`"0.00012345"`),
+  and stored as integer billionths: 2 units is `2000000000`. They come back as a number
+  (`0.00012345`), and TOON and JSON print one below 0.000001 in exponent form, so 0.000000001
+  comes back as `1e-9`. Zero units, more decimals than are kept and units beyond
+  999999.999999999 either way, the most that prints to the last decimal (15 significant
+  digits), are refused, never rounded. A title's total beyond it cannot print either, so it
+  fails as `unexpected` (exit 2) instead of printing a figure off by a decimal. Nine decimals,
+  decided by Angelo on 2026-12-14, because his broker prints units with nine; the first
+  release kept eight, in hundred-millionths, and the `units_nine_decimals` migration
+  multiplies every stored `units` by 10.
 - A report converts each foreign movement on its own through `convertCents`, cents ×
   rate / 100, half a centavo away from zero, and then adds the converted figures. A
   number prints to the cent only up to 15 digits, so a conversion or a total beyond

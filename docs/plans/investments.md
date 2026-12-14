@@ -642,8 +642,9 @@ rule behind it:
   account and title, then the movements that do` writes its stored units in billionths
   (`-100000000` becomes `-1000000000`, and so on for each figure, so its messages still say
   `-3 VTI`) and expects `-1e-9 BTC` where it expected `-1e-8 BTC`; `quantityOf units beyond
-  9999999.99999999 throw instead of printing off` becomes `units beyond 999999.999999999 throw
-  instead of printing off` and reads `999999.999999999` at `MAX_UNITS`.
+  9999999.99999999 either way throw instead of printing off` becomes `units beyond
+  999999.999999999 either way throw instead of printing off` and reads `999999.999999999` at
+  `MAX_UNITS`.
 - Not changed, and said so: `report.test.ts`'s `units: 200000000` now stands for 0.2 units and
   the rule it covers (no buy or sale changes a report) holds at any size; `holding-list.test.ts`
   and `movement-titles.test.ts` read 0.00012345 and null, which print the same.

@@ -140,7 +140,7 @@ Paying a card, moving money to savings and lending are transfers: two halves, ea
 A broker account holds cash and titles (VTI, VXUS, BTC). Its balance is the cash only; each title is counted in units beside it.
 
 - The source is the broker's history: date, title, units and the amount that left or entered the cash. A price screen (what a title is worth today, the account's total, a gain or loss) records nothing.
-- One movement per buy or sale, with `title` and `units` and no category. Units are text, a dot before at most 8 decimals, no thousands separator. A buy is money out and units in; a sale is money in and units out, so the amount and the units always have opposite signs. Neither is spending or income: `report` never counts them.
+- One movement per buy or sale, with `title` and `units` and no category. Units are text, a dot before at most 9 decimals, no thousands separator. A buy is money out and units in; a sale is money in and units out, so the amount and the units always have opposite signs. Neither is spending or income: `report` never counts them.
 
   ```json
   {
