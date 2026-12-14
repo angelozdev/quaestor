@@ -543,7 +543,7 @@ hundred-millionths would show every stored unit ten times too small.
   `UNITS_TOO_LARGE_MESSAGE`)
 - Modify: `src/shell/cli/commands/movement-write/movement-write.test.ts`
 - Modify: `tests/support/arbitraries/arbitraries.constants.ts` (`UNIT_DECIMAL_DIGITS`,
-  `MAX_TRADED_UNITS`)
+  `MAX_TRADED_UNITS`, a new `MAX_STORED_UNITS`) and `arbitraries.ts` (a new `storedUnits`)
 - Create: `migrations/<timestamp>_units_nine_decimals/` with `pnpm exec drizzle-kit generate
   --custom --name=units_nine_decimals`: the schema does not change, so `pnpm db:generate` has
   nothing to write; the custom migration is an empty `migration.sql` that the interface below
@@ -564,14 +564,16 @@ hundred-millionths would show every stored unit ten times too small.
   `movements` mentions the scale): `UPDATE \`movements\` SET \`units\` = \`units\` * 10 WHERE \`units\`
   IS NOT NULL;`. Angelo's real store holds no movement with a title on 2026-12-14, so there is no
   guard for a row beyond the new maximum.
-- `UNIT_DECIMAL_DIGITS = 9` and `MAX_TRADED_UNITS = 5_000_000_000` (5 units, as `5_00000000` was).
+- `UNIT_DECIMAL_DIGITS = 9`, `MAX_TRADED_UNITS = 5_000_000_000` (5 units, as `5_00000000` was),
+  `MAX_STORED_UNITS = 999_999_999_999_999` and `storedUnits = fc.integer({ min: 1, max:
+  MAX_STORED_UNITS })`.
 
 **Client output**
 
-From the real TOON encoder, as at the top of this plan. Each case is composed from the real
-output of the sources at hundred-millionths and from the encoder on the new figures
-(`encode` prints 1e-9 and 0.999414919 as written here), and Step 6 runs all four against the
-finished code and amends any difference.
+From the real TOON encoder, as at the top of this plan. Each case was written from the real
+output of the sources at hundred-millionths and from the encoder on the new figures, then run
+against the finished code (Step 6): stdout, stderr and exit code are as written here, with the
+random ids and `env: test` standing for the real ones.
 
 A buy of 0.999414919 VTI for 299.50 USD in `k7f2`, which held 2,000.00 USD and 10 VTI, as
 `movement write --dry-run`; stderr `env: test`, exit 0:
@@ -653,7 +655,7 @@ rule behind it:
   - `the units_nine_decimals upgrade multiplies every stored units by 10 and changes nothing
     else`, with the exception `workflow.md` allows:
     `upgradeCli('units-nine-decimals.sql', shippedMigration('units_nine_decimals'))`, the seed
-    holding, in hundred-millionths as the old code wrote them, one invented USD account, a
+    holding, in hundred-millionths as the old code wrote them, two invented USD accounts, a
     category, a title VTI and a title BTC, a buy of 2 VTI (`200000000`), a sale of 1 VTI
     (`-100000000`), a buy of 0.00012345 BTC (`12345`), a buy of 0.00000001 BTC (`1`), a spending
     row and a transfer pair. `before` only creates the store with `account list` (the new code
