@@ -9,6 +9,7 @@ import {
   MAX_FAULTY_ITEMS,
   MAX_MOVED,
   MAX_MOVEMENT_CENTS,
+  MAX_STORED_UNITS,
   MAX_TRADED_UNITS,
   MAX_TRADES,
   MAX_WHOLE_PART,
@@ -42,6 +43,8 @@ export const tradedUnits = fc.array(signed(fc.integer({ min: 1, max: MAX_TRADED_
   minLength: 1,
   maxLength: MAX_TRADES,
 })
+
+export const storedUnits = fc.integer({ min: 1, max: MAX_STORED_UNITS })
 
 function textOf(scaled: number, decimalDigits: number): string {
   const magnitude = Math.abs(scaled)

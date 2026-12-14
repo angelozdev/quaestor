@@ -7,6 +7,7 @@ import {
   bookedWithDeletes,
   faultyItems,
   moved,
+  storedUnits,
   tradedUnits,
   unitsTextOf,
 } from '../../../../../tests/support/arbitraries/arbitraries.ts'
@@ -62,9 +63,9 @@ const ZERO_MESSAGE = 'must not be 0'
 const TOO_LARGE_MESSAGE = 'is too large: at most 90071992547409.91 either way'
 
 const UNITS_MESSAGE =
-  'must be units like "2" or "0.00012345": no thousands separator, at most 8 decimals'
+  'must be units like "2" or "0.00012345": no thousands separator, at most 9 decimals'
 
-const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 9999999.99999999 either way'
+const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 999999.999999999 either way'
 
 const OPPOSITE_SIGN_MESSAGE =
   'must have the opposite sign of amount: units come in when money goes out'
@@ -576,39 +577,79 @@ describe('quaestor movement write', () => {
     })
   })
 
-  it('units keep 8 decimals', async () => {
+  it('units keep 9 decimals', async () => {
     const books = await openBooks()
     await addTitle(books.cli)
     const small = trade(books, { amount: '-12', units: '0.00012345' })
+    const fine = trade(books, { amount: '-299.5', units: '0.999414919' })
 
-    const run = await write(books.cli, { movements: [small] })
+    const run = await write(books.cli, { movements: [small, fine] })
 
-    expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345)])
+    expect(recordedRows(run)).toEqual([tradeRow(small, 0.00012345), tradeRow(fine, 0.999414919)])
   })
 
-  it('the smallest units print as 1e-8 and decode to 0.00000001', async () => {
+  it('the Broker example with nine decimals: a buy of 0.999414919 VTI leaves 10.999414919 VTI', async () => {
+    const books = await openBooks()
+    const { cli } = books
+    const broker = await addAccount(cli, 'Broker', 'USD', '5000')
+    await addTitle(cli)
+    await write(cli, {
+      movements: [trade(books, { account: broker, amount: '-3000', units: '10' })],
+    })
+    const buy = trade(books, { account: broker, amount: '-299.5', units: '0.999414919' })
+
+    const dry = await write(cli, { movements: [buy] }, '--dry-run')
+
+    expectWrite(dry, true, {
+      deleted: [],
+      recorded: [tradeRow(buy, 0.999414919)],
+      balances: [{ account: broker, currency: 'USD', before: 2000, after: 1700.5 }],
+      holdings: [{ account: broker, title: 'VTI', before: 10, after: 10.999414919 }],
+    })
+    await expectBroker(cli, broker, 2000, [{ title: 'VTI', units: 10 }])
+  })
+
+  it('the smallest units print as 1e-9 and decode to 0.000000001', async () => {
     const books = await openBooks()
     await addTitle(books.cli)
-    const smallest = trade(books, { amount: '-12', units: '0.00000001' })
+    const smallest = trade(books, { amount: '-12', units: '0.000000001' })
 
     const run = await write(books.cli, { movements: [smallest] })
 
-    expect(recordedRows(run)).toEqual([tradeRow(smallest, 0.00000001)])
-    expect(run.stdout).toContain('1e-8')
+    expect(recordedRows(run)).toEqual([tradeRow(smallest, 0.000000001)])
+    expect(run.stdout).toContain('1e-9')
   })
 
-  it('units reach 9999999.99999999 either way', async () => {
+  it('units reach 999999.999999999 either way', async () => {
     const books = await openBooks()
     await addTitle(books.cli)
-    const largest = trade(books, { units: '9999999.99999999' })
-    const smallest = trade(books, { amount: '600', units: '-9999999.99999999' })
+    const largest = trade(books, { units: '999999.999999999' })
+    const smallest = trade(books, { amount: '600', units: '-999999.999999999' })
 
     const run = await write(books.cli, { movements: [largest, smallest] })
 
     expect(recordedRows(run)).toEqual([
-      tradeRow(largest, 9999999.99999999),
-      tradeRow(smallest, -9999999.99999999),
+      tradeRow(largest, 999999.999999999),
+      tradeRow(smallest, -999999.999999999),
     ])
+  })
+
+  it('units come back as typed, to the ninth decimal, for any units', async () => {
+    await fc.assert(
+      fc.asyncProperty(storedUnits, async (units) => {
+        const books = await openBooks()
+        await addTitle(books.cli)
+        const typed = unitsTextOf(units)
+
+        const run = await write(books.cli, { movements: [trade(books, { units: typed })] })
+
+        expect(run.code).toBe(0)
+        expect(await heldRows(books.cli)).toEqual([
+          { account: books.wallet, title: 'VTI', units: Number(typed) },
+        ])
+      }),
+      { numRuns: 50 },
+    )
   })
 
   it.for([
@@ -634,8 +675,8 @@ describe('quaestor movement write', () => {
     ],
     ['units of 0', (books: Books) => trade(books, { units: '0' }), `units: ${ZERO_MESSAGE}`],
     [
-      'units with 9 decimals',
-      (books: Books) => trade(books, { units: '0.000000001' }),
+      'units with 10 decimals',
+      (books: Books) => trade(books, { units: '0.0000000001' }),
       `units: ${UNITS_MESSAGE}`,
     ],
     [
@@ -644,8 +685,8 @@ describe('quaestor movement write', () => {
       `units: ${UNITS_MESSAGE}`,
     ],
     [
-      'units beyond 9999999.99999999',
-      (books: Books) => trade(books, { units: '10000000' }),
+      'units beyond 999999.999999999',
+      (books: Books) => trade(books, { units: '1000000' }),
       `units: ${UNITS_TOO_LARGE_MESSAGE}`,
     ],
     [
@@ -907,7 +948,7 @@ describe('quaestor movement write', () => {
         }
 
         const expected =
-          held === 0 ? [] : [{ account: books.wallet, title: 'VTI', units: held / 1e8 }]
+          held === 0 ? [] : [{ account: books.wallet, title: 'VTI', units: held / 1e9 }]
         expect(await heldRows(books.cli)).toEqual(expected)
       }),
       { numRuns: 50 },

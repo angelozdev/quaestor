@@ -24,9 +24,9 @@ export const TITLE_MESSAGE =
   'must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI'
 
 export const UNITS_MESSAGE =
-  'must be units like "2" or "0.00012345": no thousands separator, at most 8 decimals'
+  'must be units like "2" or "0.00012345": no thousands separator, at most 9 decimals'
 
-export const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 9999999.99999999 either way'
+export const UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 999999.999999999 either way'
 
 export const OPPOSITE_SIGN_MESSAGE =
   'must have the opposite sign of amount: units come in when money goes out'

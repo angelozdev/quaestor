@@ -6,7 +6,9 @@ export const SIGNS = ['', '-']
 
 export const MAX_MOVEMENT_CENTS = 100_000_000_000
 
-export const MAX_TRADED_UNITS = 5_00000000
+export const MAX_TRADED_UNITS = 5_000_000_000
+
+export const MAX_STORED_UNITS = 999_999_999_999_999
 
 export const MAX_TRADES = 8
 
@@ -14,7 +16,7 @@ export const MAX_DAYS_AFTER = 700
 
 export const MS_PER_DAY = 86_400_000
 
-export const UNIT_DECIMAL_DIGITS = 8
+export const UNIT_DECIMAL_DIGITS = 9
 
 export const ISO_DATE_LENGTH = 10
 
