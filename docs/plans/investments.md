@@ -10,9 +10,10 @@
 
 **Architecture:** A buy or sale is a `movements` row with `title` and `units` in place of a
 category, so recording, dry runs, deletes and balances stay as they are. Units are integer
-hundred-millionths, parsed and printed in `#core/ledger` next to cents. Holdings are sums
-over live rows, read in a new `src/shell/db/holdings/` module; the below-zero check runs
-inside the write's transaction and its items are built by a pure core function.
+billionths (hundred-millionths until Task 9), parsed and printed in `#core/ledger` next to
+cents. Holdings are sums over live rows, read in a new `src/shell/db/holdings/` module; the
+below-zero check runs inside the write's transaction and its items are built by a pure core
+function.
 
 **Tech Stack:** Node 26 with type stripping, commander, zod, Drizzle on `node:sqlite`, TOON,
 vitest, fast-check.
@@ -30,17 +31,19 @@ vitest, fast-check.
   `units` (Task 2), every write result gains `holdings` (Task 3), the top-level command list
   in `main.test.ts` gains `title` and `holding` (Tasks 1 and 3), the `account` group's
   commands gain `opening` (Task 6), and `category-groups.test.ts` reads its "before" store
-  with `account list` (Task 2, approved by Angelo on 2026-11-28). Anything else goes to
-  Angelo.
+  with `account list` (Task 2, approved by Angelo on 2026-11-28), and the units figures and
+  messages that Task 9 names (approved by Angelo on 2026-12-14). Anything else goes to Angelo.
 - No code comments. Code, docs and tests in English.
 - `pnpm check` is green at the end of every task: test, lint, format:check, typecheck, knip,
   jscpd (fails on any clone, tests included).
 - Commit after each green task on branch `investments`, Conventional Commits. Never on `main`,
   never merge, never push, never `pnpm release`.
 - Invented data only (Broker, Wallet, `k7f2`, VTI, BTC): the repo is public.
-- Units: text matching `/^-?\d+(\.\d{1,8})?$/`, stored as integer hundred-millionths, at most
-  `999_999_999_999_999` hundred-millionths either way (9999999.99999999), never 0, printed as
-  a number (TOON prints `1e-8` for 0.00000001, and that is accepted).
+- Units: text matching `/^-?\d+(\.\d{1,9})?$/`, stored as integer billionths, at most
+  `999_999_999_999_999` billionths either way (999999.999999999), never 0, printed as a number
+  (TOON prints `1e-9` for 0.000000001, and that is accepted). Tasks 2 to 8 built them with 8
+  decimals and hundred-millionths; Task 9 widens them, and where its text and theirs differ,
+  Task 9 wins.
 - A symbol matches `/^[A-Z0-9.-]{1,12}$/`.
 
 ## Client output
@@ -149,8 +152,8 @@ Input refusals, exit 1, `invalid_input`, each one issue `movements[0].<field>: <
 | a title without units | `units: is required` |
 | units with the sign of the amount | `units: must have the opposite sign of amount: units come in when money goes out` |
 | units `"0"` | `units: must not be 0` |
-| units `"0.000000001"`, `"1,5"` or `2` | `units: must be units like "2" or "0.00012345": no thousands separator, at most 8 decimals` |
-| units `"10000000"` | `units: is too large: at most 9999999.99999999 either way` |
+| units `"0.0000000001"`, `"1,5"` or `2` | `units: must be units like "2" or "0.00012345": no thousands separator, at most 9 decimals` |
+| units `"1000000"` | `units: is too large: at most 999999.999999999 either way` |
 | title `"vti"` | `title: must be 1 to 12 uppercase letters, digits, dots and dashes, such as VTI` |
 
 A title nobody added is a `refused` item `not_found`, message `title VXSU does not exist`.
@@ -523,6 +526,168 @@ A named exception: a check, no code. Nothing it shows goes into the repo.
   new migrations applied, and every balance equals Step 1's to the cent; `movement list --limit
   1` gives the same `total`.
 - [ ] **Step 3:** Report the comparison to Angelo; delete the copy.
+
+### Task 9: units keep nine decimals
+
+Built on branch `units-nine-decimals`, cut from `main`, not on `investments`. Decided by Angelo on
+2026-12-14, because his broker prints units with nine decimals (a buy of 0.999414919 VTI) and
+eight could not record its history. One user-visible behaviour through every layer: writing a
+buy of 0.999414919 VTI works and a holding prints it to the last decimal. The scale and its
+migration land in one commit: sources that read billionths from a store still holding
+hundred-millionths would show every stored unit ten times too small.
+
+**Files:**
+- Modify: `src/core/ledger/ledger.constants.ts` (`UNITS_PATTERN`, `UNIT_DIGITS`,
+  `UNITS_PER_WHOLE`), `src/core/ledger/ledger.test.ts`
+- Modify: `src/shell/cli/invocation/input/input.constants.ts` (`UNITS_MESSAGE`,
+  `UNITS_TOO_LARGE_MESSAGE`)
+- Modify: `src/shell/cli/commands/movement-write/movement-write.test.ts`
+- Modify: `tests/support/arbitraries/arbitraries.constants.ts` (`UNIT_DECIMAL_DIGITS`,
+  `MAX_TRADED_UNITS`)
+- Create: `migrations/<timestamp>_units_nine_decimals/` with `pnpm exec drizzle-kit generate
+  --custom --name=units_nine_decimals`: the schema does not change, so `pnpm db:generate` has
+  nothing to write; the custom migration is an empty `migration.sql` that the interface below
+  fills, with the `snapshot.json` drizzle-kit writes beside it
+- Create: `tests/support/upgrades/units-nine-decimals.sql`,
+  `src/shell/db/migrations/units-nine-decimals.test.ts`
+- Modify: `docs/architecture.md` (units under Money), `.claude/skills/record-movements/SKILL.md`
+  (units: at most 9 decimals)
+
+**Interfaces:**
+- `UNITS_PATTERN = /^-?\d+(\.\d{1,9})?$/`, `UNIT_DIGITS = 9`, `UNITS_PER_WHOLE = 1_000_000_000`.
+  `MAX_UNITS` stays the integer `999_999_999_999_999`, which now means 999999.999999999 units
+  either way. `unitsOf` returns billionths, `quantityOf(units)` is `units / UNITS_PER_WHOLE` and
+  throws `RangeError` beyond `MAX_UNITS`, as today.
+- `UNITS_MESSAGE = 'must be units like "2" or "0.00012345": no thousands separator, at most 9
+  decimals'`; `UNITS_TOO_LARGE_MESSAGE = 'is too large: at most 999999.999999999 either way'`.
+- The migration is one statement, with no `deleted_at` filter and no table rebuild (no check of
+  `movements` mentions the scale): `UPDATE \`movements\` SET \`units\` = \`units\` * 10 WHERE \`units\`
+  IS NOT NULL;`. Angelo's real store holds no movement with a title on 2026-12-14, so there is no
+  guard for a row beyond the new maximum.
+- `UNIT_DECIMAL_DIGITS = 9` and `MAX_TRADED_UNITS = 5_000_000_000` (5 units, as `5_00000000` was).
+
+**Client output**
+
+From the real TOON encoder, as at the top of this plan. Each case is composed from the real
+output of the sources at hundred-millionths and from the encoder on the new figures
+(`encode` prints 1e-9 and 0.999414919 as written here), and Step 6 runs all four against the
+finished code and amends any difference.
+
+A buy of 0.999414919 VTI for 299.50 USD in `k7f2`, which held 2,000.00 USD and 10 VTI, as
+`movement write --dry-run`; stderr `env: test`, exit 0:
+
+```
+dryRun: true
+deleted: []
+recorded[1]{id,date,account,payee,amount,currency,category,tags,note,transfer,title,units}:
+  m4q8,2026-12-02,k7f2,VTI,-299.5,USD,null,"",null,null,VTI,0.999414919
+balances[1]{account,currency,before,after}:
+  k7f2,USD,2000,1700.5
+holdings[1]{account,title,before,after}:
+  k7f2,VTI,10,10.999414919
+```
+
+The same write with `"units": "0.0000000001"`: stdout empty, exit 1, and stderr only the error
+object, because the input is refused before a store is chosen:
+
+```
+error:
+  code: invalid_input
+  issues[1]: "movements[0].units: must be units like \"2\" or \"0.00012345\": no thousands separator, at most 9 decimals"
+  message: "movements[0].units: must be units like \"2\" or \"0.00012345\": no thousands separator, at most 9 decimals"
+```
+
+The same write with `"units": "1000000"`: stdout empty, exit 1, stderr only:
+
+```
+error:
+  code: invalid_input
+  issues[1]: "movements[0].units: is too large: at most 999999.999999999 either way"
+  message: "movements[0].units: is too large: at most 999999.999999999 either way"
+```
+
+The smallest units, a buy of 0.000000001 VTI for 12.00 USD in the same account, as
+`movement write --dry-run`; stderr `env: test`, exit 0, `1e-9` in `units`:
+
+```
+dryRun: true
+deleted: []
+recorded[1]{id,date,account,payee,amount,currency,category,tags,note,transfer,title,units}:
+  m4q8,2026-12-02,k7f2,VTI,-12,USD,null,"",null,null,VTI,1e-9
+balances[1]{account,currency,before,after}:
+  k7f2,USD,2000,1988
+holdings[1]{account,title,before,after}:
+  k7f2,VTI,10,10.000000001
+```
+
+The first call of the new code on a store at the previous migrations prints `migrated:
+<timestamp>_units_nine_decimals` on stderr after `env:` (and after `backup:` in `prod`), and every
+figure it prints is what it printed before.
+
+**Expectations that change on purpose**, named here as the Global Constraints require, each
+because the output changed (nine decimals, a lower maximum, billionths) and with the same
+rule behind it:
+- `movement-write.test.ts`: `units keep 8 decimals` becomes `units keep 9 decimals`;
+  `the smallest units print as 1e-8 and decode to 0.00000001` becomes `the smallest units
+  print as 1e-9 and decode to 0.000000001`; `units reach 9999999.99999999 either way` becomes
+  `units reach 999999.999999999 either way`; in the refusal table `units with 9 decimals`
+  (`'0.000000001'`) becomes `units with 10 decimals` (`'0.0000000001'`) and `units beyond
+  9999999.99999999` (`'10000000'`) becomes `units beyond 999999.999999999` (`'1000000'`); its
+  local copies of `UNITS_MESSAGE` and `UNITS_TOO_LARGE_MESSAGE` take the new text, which
+  `units given as a number is refused` and the whole refusal table read; the property `a title is
+  never held below zero: a write is accepted exactly when its units keep the sum at or above 0,
+  for any buys and sales` reads its oracle as `held / 1e9` and draws from `tests/support/arbitraries`
+  at 9 decimals.
+- `ledger.test.ts`: `shortfallProblems names, for each shortfall, the deletes that carry its
+  account and title, then the movements that do` writes its stored units in billionths
+  (`-100000000` becomes `-1000000000`, and so on for each figure, so its messages still say
+  `-3 VTI`) and expects `-1e-9 BTC` where it expected `-1e-8 BTC`; `quantityOf units beyond
+  9999999.99999999 throw instead of printing off` becomes `units beyond 999999.999999999 throw
+  instead of printing off` and reads `999999.999999999` at `MAX_UNITS`.
+- Not changed, and said so: `report.test.ts`'s `units: 200000000` now stands for 0.2 units and
+  the rule it covers (no buy or sale changes a report) holds at any size; `holding-list.test.ts`
+  and `movement-titles.test.ts` read 0.00012345 and null, which print the same.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `the units_nine_decimals upgrade multiplies every stored units by 10 and changes nothing
+    else`, with the exception `workflow.md` allows:
+    `upgradeCli('units-nine-decimals.sql', shippedMigration('units_nine_decimals'))`, the seed
+    holding, in hundred-millionths as the old code wrote them, one invented USD account, a
+    category, a title VTI and a title BTC, a buy of 2 VTI (`200000000`), a sale of 1 VTI
+    (`-100000000`), a buy of 0.00012345 BTC (`12345`), a buy of 0.00000001 BTC (`1`), a spending
+    row and a transfer pair. `before` only creates the store with `account list` (the new code
+    reads units at the new scale, so `holding list` on the old rows is no oracle).
+    `after(['movement', 'list'])` equals the seed's rows written out in full, `units` `2`, `-1`,
+    `0.00012345`, `1e-8` and `null` (the rows that carry none), `after(['holding', 'list'])`
+    shows VTI 1 and BTC 0.00012346, and `after(['account', 'list'])` equals `before`'s stdout.
+  - The CLI tests of the section above, and a property named after its rule, `units come back as
+    typed, to the ninth decimal, for any units`, `numRuns: 50`: for `fc.integer({ min: 1, max:
+    999_999_999_999_999 })` mapped through `unitsTextOf`, a buy of that text records, and
+    `holding list` prints a number equal to the text read as a number.
+  - `the Broker example with nine decimals`: the first block of Client output, with the real
+    account code, then `holding list` unchanged by the dry run.
+  - The two named core expectations above.
+- [ ] **Step 2: Run** them: the CLI tests and the property fail on the pattern, `shippedMigration`
+  throws for the missing migration.
+- [ ] **Step 3: Implement** the constants, the messages, the arbitraries' constants and the
+  migration (`drizzle-kit generate --custom`, then its SQL).
+- [ ] **Step 4:** `docs/architecture.md`, Money: units are text with a dot before at most nine
+  decimals, stored as integer billionths (2 units is `2000000000`), `0.000000001` prints as `1e-9`,
+  the maximum is 999999.999999999 either way; the skill says at most 9 decimals.
+- [ ] **Step 5: Run** `pnpm check`: green.
+- [ ] **Step 6:** Run the four Client output cases with the sources against a scratch store
+  (`QUAESTOR_DB`), and compare stdout, stderr and exit code with the blocks above; amend this
+  plan where the real output differs, in a docs commit of its own.
+- [ ] **Step 7: Commit** `feat(movements): units keep nine decimals` (the code, the tests and the
+  migration), then `docs: units keep nine decimals in the architecture and the skill`.
+- [ ] **Step 8:** A named exception, a check with no code, as Task 8. Copy
+  `~/.quaestor/prod.sqlite` with `cp` into the session's scratchpad (never `quaestor backup`,
+  which writes under `~/.quaestor`, and never the original), read `quaestor account list --all`
+  and `quaestor movement list --limit 1` with the installed release, which reads only, then run
+  `QUAESTOR_DB=<copy> pnpm quaestor account list --all` and `movement list --limit 1` with the
+  sources: stderr shows `migrated: <timestamp>_units_nine_decimals` (and any earlier migration
+  the release has not applied), every balance equals the original's to the cent, and
+  `total` is the same. Report it to Angelo; delete the copy.
 
 ## After the release
 

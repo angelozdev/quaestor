@@ -1,6 +1,7 @@
 # Investments
 
-Status: built on branch investments, awaiting release.
+Status: built on branch investments, awaiting release. Units widened to nine decimals on
+branch units-nine-decimals (decided by Angelo on 2026-12-14), awaiting release.
 
 ## Why
 
@@ -58,14 +59,22 @@ one, it stops and this feature is extended before the row is recorded.
 ## Units
 
 - Units are written as text, as amounts are: `"2"`, `"0.5"`, `"0.00012345"`, a dot before
-  at most 8 decimals and no thousands separator, and given back as a number. Eight decimals
-  hold the smallest piece of a bitcoin (Claude's call). TOON and JSON print a number below
-  0.000001 in exponent form: 0.00000001 units comes back as `1e-8` (Claude's call: a model
-  reads it as well as a plain decimal).
-- They are stored as integer hundred-millionths: 2 units is `200000000`. Units beyond
-  9999999.99999999 either way are refused: it is the most that prints to the last decimal,
-  15 digits, as money's limit is set (Claude's call).
+  at most 9 decimals and no thousands separator, and given back as a number. Decided by
+  Angelo on 2026-12-14: his broker prints units with nine decimals, such as a buy of
+  0.999414919 VTI, so the eight decimals first chosen could not record its history. A tenth
+  decimal is refused as `invalid_input`, never rounded or cut. TOON and JSON print a number
+  below 0.000001 in exponent form: 0.000000001 units comes back as `1e-9` (Claude's call: a
+  model reads it as well as a plain decimal).
+- They are stored as integer billionths: 2 units is `2000000000`. Units beyond
+  999999.999999999 either way are refused: it is the most that prints to the last decimal,
+  15 significant digits, as money's limit is set (Claude's call). That keeps the integer
+  limit it had in hundred-millionths, so the most units a write can carry falls from
+  9999999.99999999 to 999999.999999999, decided by Angelo on 2026-12-14.
 - Zero units are refused.
+
+Example, invented: Broker holds 2,000.00 USD and 10 VTI. Buying 0.999414919 VTI for 299.50
+USD leaves 1,700.50 USD and 10.999414919 VTI. Writing 0.0000000001 VTI is refused: ten
+decimals.
 
 ## Buying and selling
 
@@ -151,6 +160,11 @@ run Angelo approves:
   existing row; a movement holds exactly one of a category, a transfer or a title. Its
   check changes, so `movements` is rebuilt as `architecture.md` describes. No existing row
   changes.
+- The units scale, decided by Angelo on 2026-12-14: a migration multiplies every stored
+  `units` that is not null by 10, because rows written before it hold hundred-millionths and
+  the store now keeps billionths. No other column changes. His real store holds no movement
+  with a title on 2026-12-14, so no row can fall beyond the new maximum and the migration
+  has no guard for one.
 - `docs/features/recording-movements.md`: a movement has a category, a transfer or a title.
 - `docs/features/account-archive.md`: an account holding titles cannot be archived.
 - `docs/architecture.md`: `holds_titles`, `not_enough_units`, `kind: title` on
@@ -160,7 +174,7 @@ run Angelo approves:
 
 - As `workflow.md` sets them: CLI tests through the entry point, each named after its rule
   or example, setup through commands, every money figure in a currency other than COP.
-- Units with 8 decimals, and one more refused.
+- Units with 9 decimals, and one more refused.
 - Property tests, oracle the rule itself: for any buys and sales, a title's units are the
   sum of its rows and never below zero; no buy or sale changes any `report` figure.
 
@@ -173,7 +187,7 @@ How a buy is stored, chosen by Angelo on 2026-11-28:
   account the cash left.
 - **Each title an account of its own**, as GnuCash does: dropped. The account list fills
   with titles, and the rules of an account (an ISO currency, two decimals, archiving at 0)
-  do not fit units with 8 decimals.
+  do not fit units with 9 decimals.
 - **A record of trades apart**, as Ghostfolio does: dropped. The cash would come from two
   places, for more code that pays off only with fees inside a trade or splits.
 - **A balance only**, as YNAB and Actual Budget do: what the account is today, which Angelo
