@@ -456,5 +456,18 @@ An exception: it delivers no behaviour. Done by Claude in the main session, neve
 
 ## After the release
 
-As the spec's "Getting the real data ready", each step with Angelo's yes. Then `docs/backlog.md` drops its line, this
-plan is deleted, and the spec's Status says released.
+Tasks 1 to 9 were built and reviewed on 2026-12-28, on branch `recurring`. In Task 9 the copy came from
+`prod.sqlite` itself and not from `quaestor backup`, because a sixth backup deletes the oldest of the five kept.
+
+What is left is the spec's "Getting the real data ready", each step with Angelo's yes. Nothing of the calendar could
+run before a real event exists, so the first one also checks what the `recurring` skill says of the connector:
+
+- `create_event` accepts the repeat rule and both reminders, and one reminder reaches his phone.
+- `list_events` with `fullText: "quaestor:<code>"` finds it, and shows its reminders.
+- The id of an occurrence is the series id, `_`, and its date and time, and `update_event` on the series id changes
+  the whole series.
+
+The hook runs a copy of `tools/reminder/overdue.ts` kept outside the repo, so a branch without that file does not
+break it, with `node` by its absolute path and the matcher `startup|resume|clear`.
+
+Then `docs/backlog.md` drops its line, this plan is deleted, and the spec's Status says released.
