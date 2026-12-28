@@ -47,7 +47,7 @@ quaestor plan add Salary --kind income --amount 3000 --currency USD --every 1 --
 - `--notice` is the days of warning, 0 to 28, only for a charge or an occasion paid by hand. Propose one and say why.
 - `--automatic` is a charge a card pays by itself. `--varies` is an amount that changes from one date to the next. `--note` is how the bank names it.
 - `--month-end` means the last day of every month. When `--next` is the last day of its month, ask which he means: the last day, or that day number.
-- A present is one plan per person, such as "Christmas: Lucía".
+- A present is one plan per person, such as "Christmas: Lucía", or one plan for everybody if Angelo prefers it.
 
 ## Changing and ending
 

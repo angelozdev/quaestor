@@ -1,6 +1,6 @@
 # Recurring charges and income
 
-Status: design approved by Angelo on 2026-12-28. Nothing is built yet.
+Status: released on 2026-12-28.
 
 ## Why
 
@@ -17,8 +17,8 @@ ready on the day, needs the dates and amounts this one records, and is in `docs/
 - Angelo's recurring charges, occasions and income are recorded, each shown as a dry run and
   approved by him.
 - His phone has warned him of a charge before its date.
-- A new Claude Code conversation, in a project other than this one, has shown a charge that is
-  overdue, and shows nothing when none is.
+- A new Claude Code conversation in this repo has shown a charge that is overdue, and shows
+  nothing when none is.
 
 ## Not in this feature
 
@@ -63,7 +63,8 @@ A plan is one thing that repeats. It has:
   - `income`, such as a salary: overdue in the same way as a charge, meaning it has not been
     seen.
 - A **name**, unique among the plans that have not ended. A present is one plan per person,
-  such as "Christmas: Lucía". Decided by Angelo on 2026-12-28.
+  such as "Birthday: Lucía", or one plan for everybody, such as "Christmas". Decided by Angelo on
+  2026-12-28.
 - An **expected amount**, positive, in any ISO currency, written as every amount is. Only
   Angelo changes it.
 - A mark that the amount **varies**, or none. It decides when a payment is `unusual`, below.
@@ -197,10 +198,10 @@ Before the date, his calendar. Decided by Angelo on 2026-12-28.
 
 After the date, Claude Code. Decided by Angelo on 2026-12-28.
 
-- Opening any conversation, in any project, shows one line when a charge he pays himself is
-  overdue, and nothing when none is. It is a hook in his own Claude Code settings that runs the
-  installed `quaestor plan due --overdue`. Angelo sees the line without asking, and Claude has it in
-  its context.
+- Opening a conversation in this repo shows one line when a charge he pays himself is overdue, and
+  nothing when none is. It is a hook that runs the installed `quaestor plan due --overdue`. Angelo
+  sees the line without asking, and Claude has it in its context. It was designed for every project;
+  Angelo limited it to this one when it was installed.
 - The line gives names and dates and no amounts, because it can show while he shares his screen
   (Claude's call).
 - Automatic charges and income stay out of that line: they look late every time he has not recorded
@@ -211,7 +212,8 @@ After the date, Claude Code. Decided by Angelo on 2026-12-28.
   Claude open in this repo. Angelo kept it so on 2026-12-28, knowing that it also shows for what he
   paid and has not recorded yet.
 - When `quaestor` fails, the hook says in one line that the reminder is not working.
-- The settings are outside this repo. Claude shows the change, and installs it after Angelo's yes.
+- The hook is in `.claude/settings.local.json`, which git ignores, and runs `tools/reminder/overdue.ts`.
+  Claude shows the change, and installs it after Angelo's yes.
 
 ## The skills
 
@@ -277,9 +279,8 @@ Rocket Money, Simplifi, GnuCash, hledger, Ledger, Beancount and PocketSmith):
   15% in an ordinary month, so it is 25% here.
 - Almost all repeat by weeks too. That is left out until Angelo has something weekly.
 
-How Angelo is told, chosen by Angelo on 2026-12-28: the calendar before the date and Claude Code in any
-conversation after it, instead of only when he talks to Claude about money, which fails on the weeks
-he does not.
+How Angelo is told, chosen by Angelo on 2026-12-28: the calendar before the date and Claude Code after
+it, when he opens a conversation in this repo.
 
 ## Left to the builder
 
