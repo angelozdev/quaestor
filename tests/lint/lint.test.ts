@@ -301,6 +301,38 @@ describe.concurrent('lint', () => {
     }
   })
 
+  it('fails when real code imports a plan command by a relative path, and passes in main.ts', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const real = 'src/shell/cli/commands/report/sample.ts'
+    const entry = 'src/shell/cli/main/main.ts'
+    const source = "import '../plan-fields/plan-fields.schema.ts'\n"
+    const entrySource = "import '../commands/plan-add/plan-add.ts'\n"
+
+    const [refused, passed] = await Promise.all([
+      lintFixture(onTestFinished, { [real]: source }),
+      lintFixture(onTestFinished, { [entry]: entrySource }),
+    ])
+
+    expectFailure(expect, refused, real, 'what is real never knows about plans')
+    expectPass(expect, passed, entry)
+  })
+
+  it('fails when a plan test file imports mkdtemp instead of using tempDir', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const testFiles = [
+      'src/shell/cli/commands/plan-add/sample.test.ts',
+      'src/shell/db/plans/sample.test.ts',
+    ]
+
+    const results = await lintEach(onTestFinished, testFiles, mkdtempSyncImport)
+
+    expectEachFailure(expect, results, testFiles, 'tests make temp folders with tempDir')
+  })
+
   it('fails when tests/support/store imports mkdtemp instead of using tempDir', async ({
     expect,
     onTestFinished,
