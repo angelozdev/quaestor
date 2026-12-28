@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { dateAt, nextOpen } from '#core/plans'
+import { checkMarks, dateAt, nextOpen } from '#core/plans'
 
 const rent = { first: '2027-01-05', day: 5, every: 1 }
 
@@ -41,6 +41,23 @@ describe('the dates of a plan', () => {
       }),
       { numRuns: 50 },
     )
+  })
+
+  it('a date that only its mark makes a date is reopened and marked again in one write', () => {
+    const marks = [{ due: '2027-01-05', skipped: true, payments: [] }]
+    const moved = { ...rent, first: '2027-06-05' }
+    const plans = new Map([['r7kd', { kind: 'charge' as const, schedule: moved, marks }]])
+    const movements = new Map([['m3xq', { cents: -50000 }]])
+    const date = { plan: 'r7kd', due: '2027-01-05' }
+    const reopen = [date]
+
+    const settled = checkMarks(
+      { reopen, settle: [{ ...date, movement: 'm3xq' }], skip: [] },
+      { plans, movements },
+    )
+    const skipped = checkMarks({ reopen, settle: [], skip: [date] }, { plans, movements })
+
+    expect([settled, skipped]).toEqual([[], []])
   })
 
   it('a done or a skipped date is not the next one, and it is again once its movement is deleted', () => {

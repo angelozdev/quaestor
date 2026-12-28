@@ -120,17 +120,31 @@ function isAlreadyOn(
 }
 
 function reopenProblems(
-  { plan, due }: DateRef,
+  ref: DateRef,
   item: string,
+  repeated: boolean,
   plans: MarkCatalog['plans'],
 ): PlanProblem[] {
+  const { plan, due } = ref
   const dates = plans.get(plan)
   const { problems, refuse } = problemList(item)
   if (dates === undefined) refuse(...missingPlan(plan))
-  else if (markOn(dates, due) === undefined)
+  else if (repeated || markOn(dates, due) === undefined)
     refuse(PLAN_PROBLEM_CODES.NotMarked, `plan ${plan} is not marked on ${due}`)
-  else plans.set(plan, { ...dates, marks: dates.marks.filter((mark) => mark.due !== due) })
   return problems
+}
+
+function afterReopens(plans: MarkCatalog['plans'], reopen: DateRef[]): MarkCatalog['plans'] {
+  const reopened = new Map(plans)
+  for (const { plan, due } of reopen) {
+    const dates = reopened.get(plan)
+    if (dates === undefined) continue
+    const marks = dates.marks.map((mark) =>
+      mark.due === due ? { due, skipped: false, payments: [] } : mark,
+    )
+    reopened.set(plan, { ...dates, marks })
+  }
+  return reopened
 }
 
 function settleProblems(
@@ -195,9 +209,11 @@ export function checkMarks(
   { reopen, settle, skip }: MarkRequest,
   { plans, movements }: MarkCatalog,
 ): PlanProblem[] {
-  const reopened = new Map(plans)
+  const reopened = afterReopens(plans, reopen)
   return [
-    ...reopen.flatMap((ref, index) => reopenProblems(ref, `reopen[${index}]`, reopened)),
+    ...reopen.flatMap((ref, index) =>
+      reopenProblems(ref, `reopen[${index}]`, reopen.slice(0, index).some(sameDate(ref)), plans),
+    ),
     ...settle.flatMap((settlement, index) =>
       settleProblems(settlement, `settle[${index}]`, settle.slice(0, index), {
         plans: reopened,
