@@ -1,4 +1,4 @@
-import type { PlanKind } from '#core/plans'
+import type { DateStatus, PlanKind } from '#core/plans'
 
 export type PlanRow = {
   id: string
@@ -14,4 +14,31 @@ export type PlanRow = {
   notice: number | null
   note: string | null
   ended: boolean
+}
+
+export type DueWindow =
+  | { kind: 'upcoming' }
+  | { kind: 'overdue' }
+  | { kind: 'range'; from: string; to: string }
+
+export type DueRow = {
+  plan: string
+  kind: PlanKind
+  name: string
+  due: string
+  status: DateStatus
+  automatic: boolean
+  varies: boolean
+  expected: number
+  currency: string
+  unusual: boolean | null
+}
+
+export type PaymentRow = {
+  plan: string
+  due: string
+  movement: string
+  date: string
+  amount: number
+  currency: string
 }

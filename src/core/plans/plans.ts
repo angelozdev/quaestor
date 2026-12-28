@@ -12,7 +12,12 @@ export function isMonthEnd(date: string): boolean {
   return day === daysInMonth
 }
 
-function statusOf(kind: PlanKind, due: string, mark: Mark | undefined, today: string): DateStatus {
+export function statusOf(
+  kind: PlanKind,
+  due: string,
+  mark: Mark | undefined,
+  today: string,
+): DateStatus {
   if (mark?.skipped) return 'skipped'
   if (mark !== undefined && mark.payments.length > 0) return 'done'
   if (due >= today) return 'pending'
@@ -27,4 +32,15 @@ export function nextOpen({ kind, schedule, marks }: PlanDates, today: string): s
   let index = 0
   while (!isOpen(dateAt(schedule, index))) index++
   return [...marked.keys(), dateAt(schedule, index)].filter(isOpen).toSorted()[0]
+}
+
+export function datesBetween(
+  { schedule, marks }: PlanDates,
+  from: string | null,
+  to: string,
+): string[] {
+  const dates = new Set(marks.map((mark) => mark.due))
+  if (schedule !== null)
+    for (let index = 0; dateAt(schedule, index) <= to; index++) dates.add(dateAt(schedule, index))
+  return [...dates].filter((due) => (from === null || due >= from) && due <= to).toSorted()
 }

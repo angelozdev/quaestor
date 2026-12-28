@@ -19,6 +19,7 @@ import { holdingListCommand } from '../commands/holding-list/holding-list.ts'
 import { movementListCommand } from '../commands/movement-list/movement-list.ts'
 import { movementWriteCommand } from '../commands/movement-write/movement-write.ts'
 import { planAddCommand } from '../commands/plan-add/plan-add.ts'
+import { planDueCommand } from '../commands/plan-due/plan-due.ts'
 import { planListCommand } from '../commands/plan-list/plan-list.ts'
 import { rateSetCommand } from '../commands/rate-set/rate-set.ts'
 import { reportCommand } from '../commands/report/report.ts'
@@ -56,6 +57,7 @@ const COMMANDS: CliCommand[] = [
   rateSetCommand,
   planListCommand,
   planAddCommand,
+  planDueCommand,
 ]
 
 const COMMAND_NAMES = [...new Set(COMMANDS.map((command) => command.group ?? command.name))]
