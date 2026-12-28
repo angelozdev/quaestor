@@ -116,6 +116,10 @@ Written for a reader that is a model, not a person.
   `already_marked` (the same movement twice on one date, or a skip on a date that is done
   or skipped), `skipped` (a movement on a skipped date) and `not_marked` (a reopen of a
   date with no mark);
+  `invalid_plan`, 1, when a change leaves a plan against its own rules, with the `plan`;
+  `overdue_dates`, 1, when the next date or the frequency of a plan with an overdue date is
+  changed, with the `plan` and its `dates`; `marked_dates`, 1, when a new next date is on or
+  before the last one done or skipped, with the `plan` and that date as `last`;
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`

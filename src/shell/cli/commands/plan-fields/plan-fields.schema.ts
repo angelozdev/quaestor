@@ -18,6 +18,8 @@ function wholeNumber(min: number, max: number, message: string) {
   )
 }
 
+export const switchedOn = z.boolean().default(false)
+
 export const planAmount = amountText.refine((cents) => cents > 0, ABOVE_ZERO_MESSAGE)
 
 export const everyText = wholeNumber(1, MAX_EVERY, EVERY_MESSAGE)

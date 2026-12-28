@@ -398,6 +398,48 @@ describe('quaestor plan mark', () => {
     expect(dates).toMatchObject([{ after: 'done', unusual: null }])
   })
 
+  async function movedRent() {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+    await settle([rent, '2027-01-05', movement])
+    await cli.run(['plan', 'edit', rent, '--next', '2027-02-02'])
+    return { cli, pay, rent }
+  }
+
+  it('an old marked date can be reopened and settled again in one write', async () => {
+    const { cli, pay, rent } = await movedRent()
+
+    const run = await markPlans(cli, reopenAndSettle(rent, await pay()))
+
+    expect(decode(run.stdout)).toMatchObject({
+      dates: [{ due: '2027-01-05', before: 'done', after: 'done' }],
+    })
+  })
+
+  it('reopening an old date drops it from the plan', async () => {
+    const { cli, rent } = await movedRent()
+
+    const run = await markPlans(cli, { reopen: refs(rent, '2027-01-05') })
+
+    expect(decode(run.stdout)).toMatchObject({ dates: [{ before: 'done', after: null }] })
+    expect((await statuses(cli))[0]).toEqual(['2027-02-02', 'pending'])
+  })
+
+  it('the second reopen of the same date in one write is not_marked', async () => {
+    const { cli, rent } = await movedRent()
+
+    const run = await markPlans(cli, { reopen: refs(rent, '2027-01-05', '2027-01-05') })
+
+    expect(run.stderr).toBe(
+      refused({
+        code: 'not_marked',
+        item: 'reopen[1]',
+        message: `plan ${rent} is not marked on 2027-01-05`,
+      }),
+    )
+  })
+
   it('--dry-run on plan mark writes nothing', async () => {
     const { cli, pay, markOne } = await marking()
     const rent = await addPlan(cli)

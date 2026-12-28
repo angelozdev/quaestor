@@ -1,1 +1,1 @@
-export { dueDates, insertPlan, listPlans, markDates } from './plans.ts'
+export { dueDates, insertPlan, listPlans, markDates, updatePlan } from './plans.ts'

@@ -2,6 +2,10 @@ import type { PLAN_KINDS } from './plans.constants.ts'
 
 export type PlanKind = (typeof PLAN_KINDS)[number]
 
+export type WholePlan = { kind: PlanKind; automatic: boolean; notice: number | null }
+
+export type PlanRule = 'automaticOnlyOnCharge' | 'noticeMissing' | 'noticeRefused'
+
 export type Schedule = { first: string; day: number; every: number }
 
 export type Payment = { movement: string; date: string; cents: number; currency: string }

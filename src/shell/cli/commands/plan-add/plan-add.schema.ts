@@ -1,5 +1,4 @@
-import { z } from 'zod'
-import { PLAN_KINDS, isMonthEnd } from '#core/plans'
+import { PLAN_KINDS, brokenRules, isMonthEnd, type PlanRule } from '#core/plans'
 import { REQUIRED_MESSAGE } from '../../invocation/input/input.constants.ts'
 import {
   currencyCode,
@@ -9,14 +8,21 @@ import {
   oneOf,
   requiredText,
 } from '../../invocation/input/input.schema.ts'
-import { everyText, noteText, noticeText, planAmount } from '../plan-fields/plan-fields.schema.ts'
+import { MONTH_END_MESSAGE } from '../plan-fields/plan-fields.constants.ts'
 import {
-  AUTOMATIC_REFUSED_MESSAGE,
-  MONTH_END_MESSAGE,
-  NOTICE_REFUSED_MESSAGE,
-} from './plan-add.constants.ts'
+  everyText,
+  noteText,
+  noticeText,
+  planAmount,
+  switchedOn,
+} from '../plan-fields/plan-fields.schema.ts'
+import { AUTOMATIC_REFUSED_MESSAGE, NOTICE_REFUSED_MESSAGE } from './plan-add.constants.ts'
 
-const switchedOn = z.boolean().default(false)
+const RULE_ISSUES: Record<PlanRule, [field: string, message: string]> = {
+  automaticOnlyOnCharge: ['automatic', AUTOMATIC_REFUSED_MESSAGE],
+  noticeMissing: ['notice', REQUIRED_MESSAGE],
+  noticeRefused: ['notice', NOTICE_REFUSED_MESSAGE],
+}
 
 export const planAddSchema = fields({
   name: requiredText,
@@ -34,9 +40,7 @@ export const planAddSchema = fields({
 }).superRefine(({ kind, next, monthEnd, notice, automatic }, context) => {
   const refuse = (field: string, message: string) =>
     context.addIssue({ code: 'custom', path: [field], message })
-  const paidByHand = kind === 'occasion' || (kind === 'charge' && !automatic)
-  if (automatic && kind !== 'charge') refuse('automatic', AUTOMATIC_REFUSED_MESSAGE)
-  if (paidByHand && notice === undefined) refuse('notice', REQUIRED_MESSAGE)
-  if (!paidByHand && notice !== undefined) refuse('notice', NOTICE_REFUSED_MESSAGE)
+  for (const rule of brokenRules({ kind, automatic, notice: notice ?? null }))
+    refuse(...RULE_ISSUES[rule])
   if (monthEnd && !isMonthEnd(next)) refuse('monthEnd', MONTH_END_MESSAGE)
 })

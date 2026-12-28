@@ -5,7 +5,7 @@ import { parsed } from '../../invocation/input/input.ts'
 import { localDay } from '../../invocation/today/today.ts'
 import { withStore } from '../../invocation/with-store/with-store.ts'
 import type { CliCommand } from '../../main/main.types.ts'
-import { MONTH_END_DAY } from './plan-add.constants.ts'
+import { MONTH_END_DAY } from '../plan-fields/plan-fields.constants.ts'
 import { planAddSchema } from './plan-add.schema.ts'
 
 export const planAddCommand: CliCommand = {

@@ -1,5 +1,9 @@
 import { MAX_EVERY, MAX_NOTICE } from '#core/plans'
 
+export const MONTH_END_DAY = 31
+
+export const MONTH_END_MESSAGE = 'needs a next date on the last day of its month'
+
 export const DIGITS_PATTERN = /^\d+$/
 
 export const ABOVE_ZERO_MESSAGE = 'must be above 0'

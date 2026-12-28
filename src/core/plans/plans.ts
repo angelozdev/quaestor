@@ -10,8 +10,10 @@ import type {
   PlanDates,
   PlanKind,
   PlanProblem,
+  PlanRule,
   Schedule,
   Settlement,
+  WholePlan,
 } from './plans.types.ts'
 
 export function dateAt({ first, day, every }: Schedule, index: number): string {
@@ -24,6 +26,15 @@ export function dateAt({ first, day, every }: Schedule, index: number): string {
 export function isMonthEnd(date: string): boolean {
   const { day, daysInMonth } = Temporal.PlainDate.from(date)
   return day === daysInMonth
+}
+
+export function brokenRules({ kind, automatic, notice }: WholePlan): PlanRule[] {
+  const paidByHand = kind === 'occasion' || (kind === 'charge' && !automatic)
+  const rules: PlanRule[] = []
+  if (automatic && kind !== 'charge') rules.push('automaticOnlyOnCharge')
+  if (paidByHand && notice === null) rules.push('noticeMissing')
+  if (!paidByHand && notice !== null) rules.push('noticeRefused')
+  return rules
 }
 
 export function statusOf(

@@ -20,6 +20,7 @@ import { movementListCommand } from '../commands/movement-list/movement-list.ts'
 import { movementWriteCommand } from '../commands/movement-write/movement-write.ts'
 import { planAddCommand } from '../commands/plan-add/plan-add.ts'
 import { planDueCommand } from '../commands/plan-due/plan-due.ts'
+import { planEditCommand } from '../commands/plan-edit/plan-edit.ts'
 import { planListCommand } from '../commands/plan-list/plan-list.ts'
 import { planMarkCommand } from '../commands/plan-mark/plan-mark.ts'
 import { rateSetCommand } from '../commands/rate-set/rate-set.ts'
@@ -58,6 +59,7 @@ const COMMANDS: CliCommand[] = [
   rateSetCommand,
   planListCommand,
   planAddCommand,
+  planEditCommand,
   planDueCommand,
   planMarkCommand,
 ]

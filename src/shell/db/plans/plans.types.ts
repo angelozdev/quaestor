@@ -1,4 +1,6 @@
-import type { DateStatus, PlanKind } from '#core/plans'
+import type { DateStatus, PlanDraft, PlanKind } from '#core/plans'
+
+export type PlanChange = Partial<Omit<PlanDraft, 'kind' | 'currency'>>
 
 export type PlanRow = {
   id: string

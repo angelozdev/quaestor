@@ -1,7 +1,18 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm'
-import { AlreadyExistsError, RefusedWriteError, amountOf, type WriteDeps } from '#core/ledger'
+import {
+  AlreadyExistsError,
+  NotFoundError,
+  RefusedWriteError,
+  amountOf,
+  type WriteDeps,
+} from '#core/ledger'
 import {
   DAYS_AHEAD,
+  InvalidPlanError,
+  MarkedDatesError,
+  OverdueDatesError,
+  PLAN_RULE_MESSAGES,
+  brokenRules,
   checkMarks,
   datesBetween,
   isUnusual,
@@ -17,7 +28,14 @@ import { database, isUniqueViolation, withFreshCode } from '../database/database
 import type { Store } from '../database/database.types.ts'
 import { movements } from '../movements/movements.schema.ts'
 import { planMarks, plans } from './plans.schema.ts'
-import type { DueRow, DueWindow, MarkedRow, PaymentRow, PlanRow } from './plans.types.ts'
+import type {
+  DueRow,
+  DueWindow,
+  MarkedRow,
+  PaymentRow,
+  PlanChange,
+  PlanRow,
+} from './plans.types.ts'
 
 type StoredPlan = typeof plans.$inferSelect
 
@@ -186,6 +204,55 @@ export function dueDates(
     today,
     dates: listed.map(({ row }) => row),
     payments: listed.flatMap(({ payments }) => payments),
+  }
+}
+
+function assertWholePlan(plan: StoredPlan): void {
+  const [broken] = brokenRules(plan)
+  if (broken !== undefined) throw new InvalidPlanError(plan.id, PLAN_RULE_MESSAGES[broken])
+}
+
+function assertMovable(plan: LoadedPlan, next: string | undefined, today: string): void {
+  const overdue = windowDates(plan, { kind: 'overdue' }, today).map(({ due }) => due)
+  if (overdue.length > 0) throw new OverdueDatesError(plan.id, overdue)
+  if (next === undefined) return
+  const last = plan.dates.marks
+    .filter((mark) => mark.skipped || mark.payments.length > 0)
+    .map((mark) => mark.due)
+    .toSorted()
+    .at(-1)
+  if (last !== undefined && next <= last) throw new MarkedDatesError(plan.id, last)
+}
+
+export function updatePlan(
+  store: Store,
+  id: string,
+  { cents, ...change }: PlanChange,
+  now: Date,
+  today: string,
+): { before: PlanRow; after: PlanRow } {
+  const plan = loadPlans(store).get(id)
+  if (plan === undefined) throw new NotFoundError('plan', id)
+  const before = planRow(plan, plan.dates, today)
+  const fields = { ...change, ...(cents !== undefined && { amount: cents }) }
+  assertWholePlan({ ...plan, ...fields })
+  const moves = change.first !== undefined || change.every !== undefined
+  if (moves) assertMovable(plan, change.first, today)
+  try {
+    const stored = database(store)
+      .update(plans)
+      .set({
+        ...fields,
+        ...(moves && { first: change.first ?? before.next! }),
+        updatedAt: now.toISOString(),
+      })
+      .where(eq(plans.id, id))
+      .returning()
+      .get()!
+    return { before, after: planRow(stored, planDates(stored, plan.dates.marks), today) }
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new AlreadyExistsError('plan', change.name!)
+    throw error
   }
 }
 

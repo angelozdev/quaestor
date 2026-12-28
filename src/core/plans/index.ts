@@ -1,5 +1,13 @@
-export { DAYS_AHEAD, MAX_EVERY, MAX_NOTICE, PLAN_KINDS } from './plans.constants.ts'
 export {
+  DAYS_AHEAD,
+  MAX_EVERY,
+  MAX_NOTICE,
+  PLAN_KINDS,
+  PLAN_RULE_MESSAGES,
+} from './plans.constants.ts'
+export { InvalidPlanError, MarkedDatesError, OverdueDatesError } from './plans.errors.ts'
+export {
+  brokenRules,
   checkMarks,
   dateAt,
   datesBetween,
@@ -15,4 +23,5 @@ export type {
   PlanDates,
   PlanDraft,
   PlanKind,
+  PlanRule,
 } from './plans.types.ts'
