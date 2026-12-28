@@ -148,6 +148,11 @@ describe('quaestor plan due', () => {
       ['--overdue', '--from', '2027-01-01', '--to', '2027-01-31'],
       'overdue: must not come with from or to',
     ],
+    [
+      '--to before --from',
+      ['--from', '2027-02-01', '--to', '2027-01-31'],
+      'to: must not be before from',
+    ],
   ] as const)('%s is refused', async ([, flags, issue]) => {
     const run = await planCli(TODAY).run(['plan', 'due', ...flags])
 
