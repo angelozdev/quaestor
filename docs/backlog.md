@@ -22,10 +22,8 @@ said he will ask Claude:
 Credit accounts get behaviour of their own, such as a cut date and a payment date.
 A loan account typed `credit` may need them too; that feature decides.
 
-Investments: Angelo wants to record how much he holds of each title, such as VTI,
-VXUS or crypto, instead of only an account's balance, and each buy records the money
-that left the account to pay for it. First only how many of each he holds; later, whether
-he gained or lost: what he paid against what they are worth today. To be rethought.
+Investments, built on `docs/features/investments.md`: whether Angelo gained or lost, what he
+paid for his titles against what they are worth today. To be rethought.
 
 Legacy rows that no feature claims yet (funds, metas, planned payments, repeating
 rules, the dollar rate) wait in the export and are imported only if a feature

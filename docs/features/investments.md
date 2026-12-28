@@ -1,7 +1,6 @@
 # Investments
 
-Status: built on branch investments, awaiting release. Units widened to nine decimals on
-branch units-nine-decimals (decided by Angelo on 2026-12-14), awaiting release.
+Status: released. Units keep nine decimals since 2026-12-14, decided by Angelo.
 
 ## Why
 
