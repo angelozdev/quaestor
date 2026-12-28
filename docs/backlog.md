@@ -4,7 +4,18 @@ Only what is still to do, in order. A finished item is deleted; git keeps the
 history. Each feature is rethought from scratch in its own conversation before it
 is built; nothing here inherits a rule from the legacy app.
 
-## 1. Next features
+## 1. Recurring charges and income
+
+Designed in `docs/features/recurring.md`.
+
+## 2. Setting money aside
+
+After the one above, and rethought in its own conversation. What Angelo said on 2026-12-28: the
+money for a payment is put aside month by month, so that it is ready when the day comes. It covers
+what repeats less often than every month, and things bought once, such as a camera, or a new phone
+every four years. What is real stays apart from plans and budgets here too.
+
+## 3. Next features
 
 Rethought one at a time once recording works, in an order chosen then. What Angelo
 said he will ask Claude:
