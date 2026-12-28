@@ -120,7 +120,7 @@ After every change to a plan, and every time movements are recorded:
 
 1. `quaestor plan list --all`.
 2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`.
-3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`. A `next` that stays from a deleted movement has no event, and that is right: compare the series with the plan's `day` and `every`.
+3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`. After a plan moved, `next` can be a date left from a deleted movement that the schedule no longer has. It has no event, and that is right: compare the series with the plan's `day` and `every`, and start a new one on the first open date the schedule does have.
 4. An ended or automatic plan and an income have none.
 
 Tell Angelo what is missing or out of date, and fix it only after his yes.
