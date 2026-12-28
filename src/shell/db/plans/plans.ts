@@ -8,6 +8,7 @@ import {
 } from '#core/ledger'
 import {
   DAYS_AHEAD,
+  EndedError,
   InvalidPlanError,
   MarkedDatesError,
   OverdueDatesError,
@@ -35,6 +36,7 @@ import type {
   MarkedRow,
   PaymentRow,
   PlanChange,
+  PlanListing,
   PlanRow,
 } from './plans.types.ts'
 
@@ -110,11 +112,13 @@ function planRow(stored: StoredPlan, dates: PlanDates, today: string): PlanRow {
   }
 }
 
-export function listPlans(store: Store, today: string): PlanRow[] {
+export function listPlans(store: Store, { all, today }: PlanListing): PlanRow[] {
   return [...loadPlans(store).values()]
-    .filter((plan) => plan.endedAt === null)
+    .filter((plan) => all || plan.endedAt === null)
     .map((plan) => planRow(plan, plan.dates, today))
-    .toSorted((a, b) => String(a.next).localeCompare(String(b.next)))
+    .toSorted(
+      (a, b) => Number(a.ended) - Number(b.ended) || String(a.next).localeCompare(String(b.next)),
+    )
 }
 
 export function insertPlan(
@@ -225,6 +229,13 @@ function assertMovable(plan: LoadedPlan, next: string | undefined, today: string
   if (last !== undefined && next <= last) throw new MarkedDatesError(plan.id, last)
 }
 
+function loadRunningPlan(store: Store, id: string): LoadedPlan {
+  const plan = loadPlans(store).get(id)
+  if (plan === undefined) throw new NotFoundError('plan', id)
+  if (plan.endedAt !== null) throw new EndedError(id)
+  return plan
+}
+
 export function updatePlan(
   store: Store,
   id: string,
@@ -232,8 +243,7 @@ export function updatePlan(
   now: Date,
   today: string,
 ): { before: PlanRow; after: PlanRow } {
-  const plan = loadPlans(store).get(id)
-  if (plan === undefined) throw new NotFoundError('plan', id)
+  const plan = loadRunningPlan(store, id)
   const before = planRow(plan, plan.dates, today)
   const fields = { ...change, ...(cents !== undefined && { amount: cents }) }
   assertWholePlan({ ...plan, ...fields })
@@ -254,6 +264,33 @@ export function updatePlan(
   } catch (error) {
     if (isUniqueViolation(error)) throw new AlreadyExistsError('plan', change.name!)
     throw error
+  }
+}
+
+function unmarkedOverdue(plan: LoadedPlan, today: string): string[] {
+  const marked = new Set(plan.dates.marks.map((mark) => mark.due))
+  return windowDates(plan, { kind: 'overdue' }, today)
+    .map(({ due }) => due)
+    .filter((due) => !marked.has(due))
+}
+
+export function endPlan(
+  store: Store,
+  id: string,
+  now: Date,
+  today: string,
+): { plan: PlanRow; dropped: string[] } {
+  const plan = loadRunningPlan(store, id)
+  const instant = now.toISOString()
+  const stored = database(store)
+    .update(plans)
+    .set({ endedAt: instant, updatedAt: instant })
+    .where(eq(plans.id, id))
+    .returning()
+    .get()!
+  return {
+    plan: planRow(stored, planDates(stored, plan.dates.marks), today),
+    dropped: unmarkedOverdue(plan, today),
   }
 }
 

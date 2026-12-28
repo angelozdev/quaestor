@@ -5,7 +5,12 @@ export {
   PLAN_KINDS,
   PLAN_RULE_MESSAGES,
 } from './plans.constants.ts'
-export { InvalidPlanError, MarkedDatesError, OverdueDatesError } from './plans.errors.ts'
+export {
+  EndedError,
+  InvalidPlanError,
+  MarkedDatesError,
+  OverdueDatesError,
+} from './plans.errors.ts'
 export {
   brokenRules,
   checkMarks,

@@ -120,6 +120,8 @@ Written for a reader that is a model, not a person.
   `overdue_dates`, 1, when the next date or the frequency of a plan with an overdue date is
   changed, with the `plan` and its `dates`; `marked_dates`, 1, when a new next date is on or
   before the last one done or skipped, with the `plan` and that date as `last`;
+  `ended`, 1, when a command would edit or end a plan that has ended, with `kind: plan` and
+  the code as `value`;
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`

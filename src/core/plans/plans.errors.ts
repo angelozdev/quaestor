@@ -1,5 +1,11 @@
 import { RefusedError } from '#core/errors'
 
+export class EndedError extends RefusedError {
+  constructor(plan: string) {
+    super('ended', `plan ${plan} has ended`, { kind: 'plan', value: plan })
+  }
+}
+
 export class InvalidPlanError extends RefusedError {
   constructor(plan: string, message: string) {
     super('invalid_plan', message, { plan })

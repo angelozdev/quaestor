@@ -2,6 +2,8 @@ import type { DateStatus, PlanDraft, PlanKind } from '#core/plans'
 
 export type PlanChange = Partial<Omit<PlanDraft, 'kind' | 'currency'>>
 
+export type PlanListing = { all: boolean; today: string }
+
 export type PlanRow = {
   id: string
   kind: PlanKind
