@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { REPO_ROOT } from '#shell/cli'
 import { runCli } from '../support/run-cli/run-cli.ts'
 
-const SKILLS = ['record-movements', 'spending-and-income']
+const SKILLS = ['record-movements', 'recurring', 'spending-and-income']
 
 const COMMAND =
-  /\bquaestor (?:(?:account|category|tag|title|holding|movement|group|rate) [a-z]+|report|backup)\b/g
+  /\bquaestor (?:(?:account|category|tag|title|holding|movement|group|rate|plan) [a-z]+|report|backup)\b/g
 
 function skill(name: string): string {
   return readFileSync(join(REPO_ROOT, '.claude', 'skills', name, 'SKILL.md'), 'utf8')

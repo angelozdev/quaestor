@@ -38,7 +38,7 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
 
 3. Drop the overlap and what is already recorded. A row is recorded when account, date and amount match a listed movement (for a buy or sale, title and units too); match one for one, so two identical rows on screen and one recorded leave one to record. Tell Angelo in one line what you dropped.
 
-4. Propose each row's category and tags from how its payee was categorised before.
+4. Propose each row's category and tags from how its payee was categorised before, and the plan date it pays, if any ([Plans](#plans)).
 
    ```sh
    quaestor movement list --payee sunrise
@@ -85,11 +85,11 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
    The output lists `deleted`, `recorded` and `balances[]` with `account`, `currency`, `before` and `after`. A dry run's codes are not the write's: codes are drawn again on the real write, so never carry a `recorded[].id` from a dry run into a later step.
 
 7. Compare before asking for the yes. For every touched account, set `balances[].after` beside the bank's or broker's balance, to the cent. `after` counts every movement the account has, whatever its date: if some are newer than the bank's balance, take them out of `after` first (`quaestor movement list --account n8d3 --from <next day>`).
-   - Equal: show Angelo each movement (date, payee, amount, category, or title and units, tags), each deletion, and each account's balance before and after next to the bank's or broker's, and ask for the yes.
+   - Equal: show Angelo each movement (date, payee, amount, category, or title and units, tags, and the plan and date it pays), each deletion, and each account's balance before and after next to the bank's or broker's, and ask for the yes.
    - Different: do not ask for the yes. Recheck your transcription first: a row missed or dropped wrongly, a wrong sign, a thousands dot read as a decimal, a pending row. Fix it and dry run again.
    - Still different: the cause is unknown, so there is no yes yet. Do not conclude that the gap predates this write: only a balance the bank itself showed for an earlier point, such as a running-balance column or an earlier statement, can show that, and the bank's balance minus these rows is not one. Investigate with Angelo what is missing, one question per message: a fee, interest, a refund, a movement no screenshot shows. Once found, record it as a real movement with its category (bank interest, a refund, a fee) in the same write, and dry run again. Never add a balancing row and never write with a known difference.
 
-8. After the yes, run the same `quaestor movement write` without `--dry-run`, with the same JSON. The codes in its output are the real ones, and every later step (a correction, a deletion) uses them.
+8. After the yes, run the same `quaestor movement write` without `--dry-run`, with the same JSON. The codes in its output are the real ones, and every later step (a mark, a correction, a deletion) uses them. Then mark the plan dates ([Plans](#plans)).
 
 9. Compare the final balance with the bank's.
 
@@ -99,6 +99,30 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
    ```
 
    The first gives the balance today; the second gives the `balance` after the last movement on or before the bank's day. A difference is investigated with Angelo; once its cause is found it is recorded as a real movement with its category, never adjusted.
+
+## Plans
+
+A plan is a charge, an occasion or an income that repeats. A movement can pay one or more of its dates; the `recurring` skill has the rules of plans.
+
+```sh
+quaestor plan list
+quaestor plan due
+quaestor plan due --from 2026-09-01 --to 2027-01-31
+```
+
+- Match rows to dates by the plan's name, `note`, amount and direction. `plan due` has every overdue date; a range around the rows' dates also has occasions that passed and dates paid early. Ask when unsure.
+- The review of step 7 shows the plan and date of each movement, and says when that date is already done. One yes covers the movements and their marks.
+- After his yes, write the movements first. Then run `plan mark --dry-run` with the real codes and compare it with what he approved: same plans, dates and movements, then write it without `--dry-run`. A mark that differs or is refused goes back to him; the movements stay saved.
+
+  ```sh
+  quaestor plan mark --dry-run <<'JSON'
+  { "settle": [{ "plan": "r7kd", "due": "2027-01-05", "movement": "k4tr" }] }
+  JSON
+  ```
+
+- Before a write with `delete`, find in `payments` of a wide `plan due` range (a year each side) the dates that hold a deleted code, both halves of a transfer included. Those dates open again: after the write, connect them to the new codes in the same mark, shown in the same review.
+- After recording, run `plan due` and tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included, what came twice, and each `unusual` amount; for a fixed one, ask whether it has a new value.
+- Then compare the calendar with `plan list`, as in "Comparing with the calendar" of the `recurring` skill.
 
 ## Amounts
 
