@@ -126,6 +126,20 @@ describe('quaestor plan edit', () => {
     ])
   })
 
+  it('a new frequency starts from the schedule, not from an open date left off it', async () => {
+    const { cli, plan, movement } = await paidPlan(BEFORE_RENT_IS_DUE, 'Rent', {}, '2027-01-05')
+    await edited(cli, plan, '--next', '2027-02-02')
+    await write(cli, { delete: [movement] })
+
+    await edited(cli, plan, '--every', '3')
+
+    expect(await dates(cli, '2027-01-01', '2027-05-31')).toEqual([
+      ['2027-01-05', 'pending'],
+      ['2027-02-02', 'pending'],
+      ['2027-05-02', 'pending'],
+    ])
+  })
+
   it('--month-end falls on the last day, and a next date alone undoes it', async () => {
     const cli = planCli(BEFORE_RENT_IS_DUE)
     const rent = await addPlan(cli)

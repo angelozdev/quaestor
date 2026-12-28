@@ -14,6 +14,7 @@ export {
   isMonthEnd,
   isUnusual,
   nextOpen,
+  nextScheduled,
   statusOf,
 } from './plans.ts'
 export type {

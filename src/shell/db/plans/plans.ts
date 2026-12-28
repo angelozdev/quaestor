@@ -17,6 +17,7 @@ import {
   datesBetween,
   isUnusual,
   nextOpen,
+  nextScheduled,
   statusOf,
   type Mark,
   type MarkRequest,
@@ -243,7 +244,7 @@ export function updatePlan(
       .update(plans)
       .set({
         ...fields,
-        ...(moves && { first: change.first ?? before.next! }),
+        ...(moves && { first: change.first ?? nextScheduled(plan.dates, today)! }),
         updatedAt: now.toISOString(),
       })
       .where(eq(plans.id, id))

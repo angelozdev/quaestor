@@ -49,14 +49,24 @@ export function statusOf(
   return kind === 'occasion' ? 'passed' : 'overdue'
 }
 
-export function nextOpen({ kind, schedule, marks }: PlanDates, today: string): string | null {
+function isOpen({ kind, marks }: PlanDates, due: string, today: string): boolean {
+  const mark = marks.find((marked) => marked.due === due)
+  return ['pending', 'overdue'].includes(statusOf(kind, due, mark, today))
+}
+
+export function nextScheduled(dates: PlanDates, today: string): string | null {
+  const { schedule } = dates
   if (schedule === null) return null
-  const marked = new Map(marks.map((mark) => [mark.due, mark]))
-  const isOpen = (due: string) =>
-    ['pending', 'overdue'].includes(statusOf(kind, due, marked.get(due), today))
   let index = 0
-  while (!isOpen(dateAt(schedule, index))) index++
-  return [...marked.keys(), dateAt(schedule, index)].filter(isOpen).toSorted()[0]
+  while (!isOpen(dates, dateAt(schedule, index), today)) index++
+  return dateAt(schedule, index)
+}
+
+export function nextOpen(dates: PlanDates, today: string): string | null {
+  const scheduled = nextScheduled(dates, today)
+  if (scheduled === null) return null
+  const marked = dates.marks.map((mark) => mark.due).filter((due) => isOpen(dates, due, today))
+  return [...marked, scheduled].toSorted()[0]
 }
 
 export function datesBetween(
