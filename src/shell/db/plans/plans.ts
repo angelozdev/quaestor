@@ -200,6 +200,42 @@ function liveMovements(store: Store, codes: string[]): Map<string, { cents: numb
   )
 }
 
+function writeMarks(store: Store, { reopen, settle, skip }: MarkRequest, now: Date): void {
+  for (const { plan, due } of [...reopen, ...skip])
+    database(store)
+      .delete(planMarks)
+      .where(and(eq(planMarks.planId, plan), eq(planMarks.due, due)))
+      .run()
+  const marks = [...settle, ...skip.map((ref) => ({ ...ref, movement: null }))]
+  for (const { plan, due, movement } of marks)
+    database(store)
+      .insert(planMarks)
+      .values({ planId: plan, due, movement, createdAt: now.toISOString() })
+      .run()
+}
+
+function markedDate(
+  before: LoadedPlan,
+  after: LoadedPlan,
+  due: string,
+  today: string,
+): { row: MarkedRow; payments: PaymentRow[] } {
+  const { id: plan, name, currency, amount } = after
+  const { status, unusual, payments } = dateState(after, due, today)
+  const kept = datesBetween(after.dates, due, due).length > 0
+  const row: MarkedRow = {
+    plan,
+    name,
+    due,
+    before: dateState(before, due, today).status,
+    after: kept ? status : null,
+    expected: amountOf(amount),
+    currency,
+    unusual,
+  }
+  return { row, payments }
+}
+
 export function markDates(
   store: Store,
   request: MarkRequest,
@@ -215,35 +251,12 @@ export function markDates(
     ),
   })
   if (problems.length > 0) throw new RefusedWriteError(problems)
-  database(store)
-    .insert(planMarks)
-    .values(
-      request.settle.map(({ plan, due, movement }) => ({
-        planId: plan,
-        due,
-        movement,
-        createdAt: now.toISOString(),
-      })),
-    )
-    .run()
+  writeMarks(store, request, now)
   const after = loadPlans(store)
-  const touched = new Map(request.settle.map((mark) => [`${mark.plan} ${mark.due}`, mark]))
+  const marked = [...request.reopen, ...request.settle, ...request.skip]
+  const touched = new Map(marked.map((mark) => [`${mark.plan} ${mark.due}`, mark]))
   const listed = [...touched.values()]
-    .map(({ plan, due }) => {
-      const { name, currency, amount } = after.get(plan)!
-      const { status, unusual, payments } = dateState(after.get(plan)!, due, today)
-      const row: MarkedRow = {
-        plan,
-        name,
-        due,
-        before: dateState(before.get(plan)!, due, today).status,
-        after: status,
-        expected: amountOf(amount),
-        currency,
-        unusual,
-      }
-      return { row, payments }
-    })
+    .map(({ plan, due }) => markedDate(before.get(plan)!, after.get(plan)!, due, today))
     .toSorted((a, b) => a.row.due.localeCompare(b.row.due) || a.row.name.localeCompare(b.row.name))
   return {
     dates: listed.map(({ row }) => row),

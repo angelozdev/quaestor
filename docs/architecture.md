@@ -112,8 +112,10 @@ Written for a reader that is a model, not a person.
   zero units, named on every item of the write that carries its account and title, deletes
   included), and nothing written. The items of `plan mark` (`settle[0]`) take the codes
   `not_found` (a plan or a live movement), `wrong_direction` (money in for a charge or an
-  occasion, money out for an income), `not_due` (the plan has no such date) and
-  `already_marked` (the same movement twice on one date);
+  occasion, money out for an income), `not_due` (the plan has no such date),
+  `already_marked` (the same movement twice on one date, or a skip on a date that is done
+  or skipped), `skipped` (a movement on a skipped date) and `not_marked` (a reopen of a
+  date with no mark);
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`

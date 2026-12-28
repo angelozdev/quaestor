@@ -52,7 +52,201 @@ async function nextDates(cli: Awaited<ReturnType<typeof marking>>['cli']) {
   return (decode(stdout) as { plans: { next: string }[] }).plans.map(({ next }) => next)
 }
 
+function refs(plan: string, ...dues: string[]) {
+  return dues.map((due) => ({ plan, due }))
+}
+
+function reopenAndSettle(plan: string, movement: string) {
+  return { reopen: refs(plan, '2027-01-05'), settle: [{ plan, due: '2027-01-05', movement }] }
+}
+
 describe('quaestor plan mark', () => {
+  it('a skipped date is not overdue and the next one follows', async () => {
+    const { cli } = await marking()
+    const rent = await addPlan(cli)
+
+    const run = await markPlans(cli, { skip: refs(rent, '2027-01-05') })
+
+    expectWrite(run, false, {
+      dates: [
+        {
+          plan: rent,
+          name: 'Rent',
+          due: '2027-01-05',
+          before: 'overdue',
+          after: 'skipped',
+          expected: 500,
+          currency: 'USD',
+          unusual: null,
+        },
+      ],
+      payments: [],
+    })
+    expect((await statuses(cli))[0]).toEqual(['2027-01-05', 'skipped'])
+    expect(await nextDates(cli)).toEqual(['2027-02-05'])
+  })
+
+  it('a skipped date takes no movement until it is reopened', async () => {
+    const { cli, pay, settle, markOne } = await marking()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+    await markPlans(cli, { skip: refs(rent, '2027-01-05') })
+
+    const refusedRun = await markOne(rent, movement)
+    await markPlans(cli, { reopen: refs(rent, '2027-01-05') })
+    const { dates } = await settle([rent, '2027-01-05', movement])
+
+    expect(refusedRun).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: refused({
+        code: 'skipped',
+        item: 'settle[0]',
+        message: `plan ${rent} skips 2027-01-05: reopen it first`,
+      }),
+    })
+    expect(dates).toMatchObject([{ before: 'overdue', after: 'done' }])
+  })
+
+  it('reopening gives the date back as it was', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    await settle([rent, '2027-01-05', await pay()])
+    await markPlans(cli, { skip: refs(rent, '2027-02-05') })
+
+    const run = await markPlans(cli, { reopen: refs(rent, '2027-02-05', '2027-01-05') })
+
+    expect(decode(run.stdout)).toMatchObject({
+      dates: [
+        { due: '2027-01-05', before: 'done', after: 'overdue' },
+        { due: '2027-02-05', before: 'skipped', after: 'pending' },
+      ],
+      payments: [],
+    })
+    expect(await nextDates(cli)).toEqual(['2027-01-05'])
+  })
+
+  it('reopen and settle in one write connect the corrected movement', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    const wrong = await pay({ amount: '-200' })
+    const right = await pay()
+    await settle([rent, '2027-01-05', wrong])
+
+    const run = await markPlans(cli, reopenAndSettle(rent, right))
+
+    expect(decode(run.stdout)).toMatchObject({
+      dates: [{ before: 'done', after: 'done', unusual: false }],
+      payments: [{ movement: right }],
+    })
+  })
+
+  it('a skipped date is reopened and takes its movement in one write', async () => {
+    const { cli, pay } = await marking()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+    await markPlans(cli, { skip: refs(rent, '2027-01-05') })
+
+    const run = await markPlans(cli, reopenAndSettle(rent, movement))
+
+    expect(decode(run.stdout)).toMatchObject({ dates: [{ before: 'skipped', after: 'done' }] })
+  })
+
+  it('a date whose movement was deleted can be skipped, or reopened', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    const january = await pay()
+    const february = await pay()
+    await settle([rent, '2027-01-05', january], [rent, '2027-02-05', february])
+    await write(cli, { delete: [january, february] })
+
+    const run = await markPlans(cli, {
+      reopen: refs(rent, '2027-02-05'),
+      skip: refs(rent, '2027-01-05'),
+    })
+
+    expect(decode(run.stdout)).toMatchObject({
+      dates: [
+        { due: '2027-01-05', before: 'overdue', after: 'skipped' },
+        { due: '2027-02-05', before: 'pending', after: 'pending' },
+      ],
+    })
+  })
+
+  it('skipping a done or a skipped date is refused', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+    await settle([rent, '2027-01-05', movement])
+    await markPlans(cli, { skip: refs(rent, '2027-02-05') })
+
+    const run = await markPlans(cli, {
+      settle: [{ plan: rent, due: '2027-03-05', movement }],
+      skip: [
+        ...refs(rent, '2027-01-05', '2027-02-05', '2027-03-05', '2027-04-05', '2027-04-05'),
+        ...refs(rent, '2027-01-06'),
+        ...refs('zzzz', '2027-01-05'),
+      ],
+    })
+
+    const already = (index: number, state: string, due: string) => ({
+      code: 'already_marked',
+      item: `skip[${index}]`,
+      message: `plan ${rent} is already ${state} on ${due}`,
+    })
+    expect(run.stderr).toBe(
+      refused(
+        already(0, 'done', '2027-01-05'),
+        already(1, 'skipped', '2027-02-05'),
+        already(2, 'done', '2027-03-05'),
+        already(4, 'skipped', '2027-04-05'),
+        { code: 'not_due', item: 'skip[5]', message: `plan ${rent} has no date on 2027-01-06` },
+        { code: 'not_found', item: 'skip[6]', message: 'plan zzzz does not exist' },
+      ),
+    )
+  })
+
+  it('reopening an unmarked date is refused', async () => {
+    const { cli } = await marking()
+    const rent = await addPlan(cli)
+    await markPlans(cli, { skip: refs(rent, '2027-02-05') })
+
+    const run = await markPlans(cli, {
+      reopen: [
+        ...refs(rent, '2027-01-05', '2027-02-05', '2027-02-05'),
+        ...refs('zzzz', '2027-01-05'),
+      ],
+    })
+
+    const unmarked = (index: number, due: string) => ({
+      code: 'not_marked',
+      item: `reopen[${index}]`,
+      message: `plan ${rent} is not marked on ${due}`,
+    })
+    expect(run.stderr).toBe(
+      refused(unmarked(0, '2027-01-05'), unmarked(2, '2027-02-05'), {
+        code: 'not_found',
+        item: 'reopen[3]',
+        message: 'plan zzzz does not exist',
+      }),
+    )
+    expect((await statuses(cli))[1]).toEqual(['2027-02-05', 'skipped'])
+  })
+
+  it('the movement of a reopened date is still there', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+    await settle([rent, '2027-01-05', movement])
+    const listed = await cli.run(['movement', 'list'])
+
+    await markPlans(cli, { reopen: refs(rent, '2027-01-05') })
+
+    const after = await cli.run(['movement', 'list'])
+    expect(after.stdout).toContain(movement)
+    expect(after).toEqual(listed)
+  })
+
   it('a movement makes a date done', async () => {
     const { cli, pay, markOne } = await marking()
     const rent = await addPlan(cli)

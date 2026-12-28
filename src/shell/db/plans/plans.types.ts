@@ -48,7 +48,7 @@ export type MarkedRow = {
   name: string
   due: string
   before: DateStatus
-  after: DateStatus
+  after: DateStatus | null
   expected: number
   currency: string
   unusual: boolean | null

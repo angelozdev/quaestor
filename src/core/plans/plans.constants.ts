@@ -15,6 +15,8 @@ export const PLAN_PROBLEM_CODES = {
   WrongDirection: 'wrong_direction',
   NotDue: 'not_due',
   AlreadyMarked: 'already_marked',
+  Skipped: 'skipped',
+  NotMarked: 'not_marked',
 } as const
 
 export const PLAN_KIND_NAMES = { charge: 'a charge', occasion: 'an occasion', income: 'an income' }

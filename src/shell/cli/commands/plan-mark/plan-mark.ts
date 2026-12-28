@@ -11,7 +11,7 @@ import { planMarkSchema } from './plan-mark.schema.ts'
 export const planMarkCommand: CliCommand = {
   name: 'mark',
   group: 'plan',
-  description: 'connect movements to their dates from JSON on stdin, all or nothing',
+  description: 'settle, skip or reopen dates from JSON on stdin, all or nothing',
   options: [DRY_RUN_OPTION],
   run: async (context, options, _args, flags) => {
     const request = parsed(planMarkSchema, await readJson(context))

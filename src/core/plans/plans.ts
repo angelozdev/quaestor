@@ -1,5 +1,6 @@
 import { PERCENT, PLAN_KIND_NAMES, PLAN_PROBLEM_CODES, UNUSUAL_PERCENT } from './plans.constants.ts'
 import type {
+  DateRef,
   DateStatus,
   Expectation,
   Mark,
@@ -69,6 +70,32 @@ export function isUnusual(
   return varies ? off * PERCENT > cents * UNUSUAL_PERCENT : off > 0
 }
 
+function problemList(item: string) {
+  const problems: PlanProblem[] = []
+  const refuse = (code: string, message: string) => problems.push({ code, item, message })
+  return { problems, refuse }
+}
+
+function missingPlan(plan: string) {
+  return [PLAN_PROBLEM_CODES.NotFound, `plan ${plan} does not exist`] as const
+}
+
+function hasDate(dates: PlanDates, due: string): boolean {
+  return datesBetween(dates, due, due).length > 0
+}
+
+function missingDate(plan: string, due: string) {
+  return [PLAN_PROBLEM_CODES.NotDue, `plan ${plan} has no date on ${due}`] as const
+}
+
+function markOn(dates: PlanDates, due: string): Mark | undefined {
+  return dates.marks.find((mark) => mark.due === due)
+}
+
+function sameDate({ plan, due }: DateRef) {
+  return (other: DateRef) => other.plan === plan && other.due === due
+}
+
 function wrongDirection(
   { plan, movement }: Settlement,
   kind: PlanKind,
@@ -85,11 +112,25 @@ function isAlreadyOn(
   dates: PlanDates,
   earlier: Settlement[],
 ): boolean {
-  const stored = dates.marks.find((mark) => mark.due === due)?.payments ?? []
+  const stored = markOn(dates, due)?.payments ?? []
   return (
     stored.some((payment) => payment.movement === movement) ||
-    earlier.some((other) => other.plan === plan && other.due === due && other.movement === movement)
+    earlier.filter(sameDate({ plan, due })).some((other) => other.movement === movement)
   )
+}
+
+function reopenProblems(
+  { plan, due }: DateRef,
+  item: string,
+  plans: MarkCatalog['plans'],
+): PlanProblem[] {
+  const dates = plans.get(plan)
+  const { problems, refuse } = problemList(item)
+  if (dates === undefined) refuse(...missingPlan(plan))
+  else if (markOn(dates, due) === undefined)
+    refuse(PLAN_PROBLEM_CODES.NotMarked, `plan ${plan} is not marked on ${due}`)
+  else plans.set(plan, { ...dates, marks: dates.marks.filter((mark) => mark.due !== due) })
+  return problems
 }
 
 function settleProblems(
@@ -101,13 +142,13 @@ function settleProblems(
   const { plan, due, movement } = settlement
   const dates = plans.get(plan)
   const paid = movements.get(movement)
-  const problems: PlanProblem[] = []
-  const refuse = (code: string, message: string) => problems.push({ code, item, message })
-  if (dates === undefined) refuse(PLAN_PROBLEM_CODES.NotFound, `plan ${plan} does not exist`)
+  const { problems, refuse } = problemList(item)
+  if (dates === undefined) refuse(...missingPlan(plan))
   if (paid === undefined) refuse(PLAN_PROBLEM_CODES.NotFound, `movement ${movement} does not exist`)
   if (dates === undefined) return problems
-  if (datesBetween(dates, due, due).length === 0)
-    refuse(PLAN_PROBLEM_CODES.NotDue, `plan ${plan} has no date on ${due}`)
+  if (!hasDate(dates, due)) refuse(...missingDate(plan, due))
+  if (markOn(dates, due)?.skipped)
+    refuse(PLAN_PROBLEM_CODES.Skipped, `plan ${plan} skips ${due}: reopen it first`)
   const wrong = paid && wrongDirection(settlement, dates.kind, paid.cents)
   if (wrong) refuse(PLAN_PROBLEM_CODES.WrongDirection, wrong)
   if (isAlreadyOn(settlement, dates, earlier))
@@ -118,8 +159,53 @@ function settleProblems(
   return problems
 }
 
-export function checkMarks({ settle }: MarkRequest, catalog: MarkCatalog): PlanProblem[] {
-  return settle.flatMap((settlement, index) =>
-    settleProblems(settlement, `settle[${index}]`, settle.slice(0, index), catalog),
-  )
+function takenAs(
+  ref: DateRef,
+  dates: PlanDates,
+  settled: Settlement[],
+  earlier: DateRef[],
+): 'done' | 'skipped' | null {
+  const mark = markOn(dates, ref.due)
+  if (mark?.skipped || earlier.some(sameDate(ref))) return 'skipped'
+  const paid = (mark?.payments.length ?? 0) > 0 || settled.some(sameDate(ref))
+  return paid ? 'done' : null
+}
+
+function skipProblems(
+  ref: DateRef,
+  item: string,
+  settled: Settlement[],
+  earlier: DateRef[],
+  plans: MarkCatalog['plans'],
+): PlanProblem[] {
+  const { plan, due } = ref
+  const dates = plans.get(plan)
+  const { problems, refuse } = problemList(item)
+  if (dates === undefined) {
+    refuse(...missingPlan(plan))
+    return problems
+  }
+  if (!hasDate(dates, due)) refuse(...missingDate(plan, due))
+  const taken = takenAs(ref, dates, settled, earlier)
+  if (taken) refuse(PLAN_PROBLEM_CODES.AlreadyMarked, `plan ${plan} is already ${taken} on ${due}`)
+  return problems
+}
+
+export function checkMarks(
+  { reopen, settle, skip }: MarkRequest,
+  { plans, movements }: MarkCatalog,
+): PlanProblem[] {
+  const reopened = new Map(plans)
+  return [
+    ...reopen.flatMap((ref, index) => reopenProblems(ref, `reopen[${index}]`, reopened)),
+    ...settle.flatMap((settlement, index) =>
+      settleProblems(settlement, `settle[${index}]`, settle.slice(0, index), {
+        plans: reopened,
+        movements,
+      }),
+    ),
+    ...skip.flatMap((ref, index) =>
+      skipProblems(ref, `skip[${index}]`, settle, skip.slice(0, index), reopened),
+    ),
+  ]
 }

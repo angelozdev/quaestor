@@ -14,9 +14,11 @@ export type DateStatus = 'overdue' | 'pending' | 'done' | 'skipped' | 'passed'
 
 export type Expectation = { kind: PlanKind; cents: number; currency: string; varies: boolean }
 
-export type Settlement = { plan: string; due: string; movement: string }
+export type Settlement = DateRef & { movement: string }
 
-export type MarkRequest = { settle: Settlement[] }
+export type DateRef = { plan: string; due: string }
+
+export type MarkRequest = { reopen: DateRef[]; settle: Settlement[]; skip: DateRef[] }
 
 export type MarkCatalog = {
   plans: Map<string, PlanDates>
