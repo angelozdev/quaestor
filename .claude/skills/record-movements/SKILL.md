@@ -125,7 +125,7 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
 - Before a write with `delete`, find in `payments` of a wide `plan due` range (a year each side) the dates that hold a deleted code, both halves of a transfer included. Those dates open again: after the write, connect them to the new codes in the same mark, shown in the same review.
 - Read what came twice and each `unusual` amount in the output of `plan mark`: its `dates`, and its `payments`, which list every movement of those dates, earlier ones included. For a fixed unusual one, ask whether it has a new value. A date already done is seen with a `plan due --from … --to …` range around the recorded rows.
 - `plan due` alone answers what he still has to pay or see: after every recording, tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included.
-- Then compare the calendar with `plan list`, as in "Comparing with the calendar" of the `recurring` skill.
+- Then compare the calendar with `plan list --all`, as in "Comparing with the calendar" of the `recurring` skill.
 
 ## Amounts
 
@@ -215,7 +215,8 @@ After the yes, run the same command without `--dry-run`. The dry run's code for 
 ## When a command fails
 
 - Exit 1, with stdout empty: nothing was written. stderr has `error:` with a `code`.
-  - `refused`, `invalid_input` and `invalid_json` list every item at fault, such as `movements[2]` or `transfers[0].from`. Fix every listed item, dry run again, and show Angelo the new dry run.
+  - `refused` and `invalid_input` list every item at fault, such as `movements[2]` or `transfers[0].from`. Fix every listed item, dry run again, and show Angelo the new dry run.
+  - `invalid_json` carries one parser message and no list of items: the JSON on stdin does not parse. Fix it, dry run again, and show Angelo the new dry run.
   - `already_exists` means the account, category or tag name is taken: use the existing one, and read its code from the matching `list`. For an account, use `account list --all`: if it is archived, `account unarchive` it first, as a dry run Angelo approves. A title (`kind: title`) has no list: the symbol in the error is the one to use.
   - The usage codes (`unknown_option`, `unknown_command`, `option_missing_argument`, `missing_command`) mean the command line is wrong: read the message, fix it and run again.
 - A command that fails before opening a store (`invalid_input`, `invalid_json`, the usage codes) prints no `env:` line. No `env:` line means no store was opened, not that the wrong store was.

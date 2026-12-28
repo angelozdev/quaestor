@@ -80,6 +80,7 @@ JSON
 - A date takes several movements, and one movement can pay several dates. A date ahead can be marked.
 - The output's `payments` lists every movement of the marked dates, earlier ones included: two on one date may mean it was paid twice. Each `unusual` is in its `dates`.
 - `skip` is "this time it does not apply". `reopen` removes the mark, never the movement.
+- A marked date of a charge or an income whose movement was deleted is open again and stays, even after `end` or a new day: `plan due --overdue` shows it once past, `end` does not list it in `dropped`, and it blocks a new `--next` or `--every`. A payment recorded again is settled with the new code. If the date no longer applies, `reopen` removes it when the schedule no longer has it (an ended plan too), and `skip` closes it.
 
 ## Calendar
 
@@ -119,7 +120,7 @@ After every change to a plan, and every time movements are recorded:
 
 1. `quaestor plan list --all`.
 2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`.
-3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`.
+3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`. A `next` that stays from a deleted movement has no event, and that is right: compare the series with the plan's `day` and `every`.
 4. An ended or automatic plan and an income have none.
 
 Tell Angelo what is missing or out of date, and fix it only after his yes.
@@ -130,11 +131,11 @@ Exit 1 means nothing was written; stderr has `error:` with a `code`.
 
 - `already_exists` with `kind: plan`: a plan that has not ended has that name. `not_found`: no such code; read `plan list`.
 - `ended`: the plan has ended and takes no change. Offer a new one.
-- `overdue_dates`: the next date or frequency cannot change while the listed `dates` are overdue. Ask him first whether he paid them. A paid one is recorded with `record-movements` and marked; skip one only when that date does not apply.
+- `overdue_dates`: the next date or frequency cannot change while the listed `dates` are overdue. Ask him first whether he paid them. A paid one is recorded with `record-movements` and marked; skip one only when that date does not apply. One that stays from a deleted movement can be reopened instead ([Marking](#marking-skipping-reopening)).
 - `marked_dates`: the new next date must be after `last`, the latest one marked.
 - `invalid_plan`: the change breaks a rule of the plan, such as a charge paid by hand with no notice; the message says which.
 - `refused`, from `mark`, lists every item at fault: `not_found`, `wrong_direction` (charges and occasions take money out, income takes money in), `not_due` (the plan has no date that day), `already_marked` (that movement is already on the date, or the date to skip is done or skipped), `skipped` (reopen it first), `not_marked` (nothing to reopen). Fix them all, dry run again and show him.
 - `invalid_input` lists every problem as `<field>: <what is wrong>`. Fix the call and run again.
-- `invalid_json`: the JSON on stdin does not parse or has the wrong shape; fix every listed item and dry run again.
+- `invalid_json`: the JSON on stdin does not parse. It carries one parser message and no list of items: fix the JSON and dry run again.
 - The usage codes (`unknown_option`, `unknown_command`, `option_missing_argument`, `missing_command`) mean the command line is wrong: read the message, fix it and run again.
 - Exit 2: stop and tell Angelo what stderr said. Do not retry or work around it.

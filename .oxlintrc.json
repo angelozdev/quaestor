@@ -24,7 +24,7 @@
             "message": "only src/core/utils wraps just-* packages"
           },
           {
-            "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan-[a-z]+/",
+            "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan(-[a-z]+)+/",
             "message": "what is real never knows about plans"
           }
         ]
@@ -44,7 +44,7 @@
                 "message": "only src/core/utils wraps just-* packages"
               },
               {
-                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan-[a-z]+/",
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan(-[a-z]+)+/",
                 "message": "what is real never knows about plans"
               }
             ]
@@ -225,7 +225,7 @@
                 "message": "only src/core/utils wraps just-* packages"
               },
               {
-                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan-[a-z]+/",
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan(-[a-z]+)+/",
                 "message": "what is real never knows about plans"
               }
             ]
@@ -254,7 +254,7 @@
                 "message": "src/core never imports the shell"
               },
               {
-                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan-[a-z]+/",
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/|/plan(-[a-z]+)+/",
                 "message": "what is real never knows about plans"
               }
             ]

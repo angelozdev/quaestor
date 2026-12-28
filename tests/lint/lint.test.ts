@@ -319,6 +319,19 @@ describe.concurrent('lint', () => {
     expectPass(expect, passed, entry)
   })
 
+  it('fails when real code imports a plan command whose folder has two hyphens', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const real = 'src/shell/cli/commands/report/sample.ts'
+
+    const result = await lintFixture(onTestFinished, {
+      [real]: "import '../plan-set-aside/plan-set-aside.ts'\n",
+    })
+
+    expectFailure(expect, result, real, 'what is real never knows about plans')
+  })
+
   it('fails when a plan test file imports mkdtemp instead of using tempDir', async ({
     expect,
     onTestFinished,
