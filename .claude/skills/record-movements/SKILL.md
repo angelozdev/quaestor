@@ -100,6 +100,8 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
 
    The first gives the balance today; the second gives the `balance` after the last movement on or before the bank's day. A difference is investigated with Angelo; once its cause is found it is recorded as a real movement with its category, never adjusted.
 
+10. After every recording, also when no date was marked, run `quaestor plan due` and compare the calendar ([Plans](#plans)).
+
 ## Plans
 
 A plan is a charge, an occasion or an income that repeats. A movement can pay one or more of its dates; the `recurring` skill has the rules of plans.
@@ -112,7 +114,7 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
 
 - Match rows to dates by the plan's name, `note`, amount and direction. `plan due` has every overdue date; a range around the rows' dates also has occasions that passed and dates paid early. Ask when unsure.
 - The review of step 7 shows the plan and date of each movement, and says when that date is already done. One yes covers the movements and their marks.
-- After his yes, write the movements first. Then run `plan mark --dry-run` with the real codes and compare it with what he approved: same plans, dates and movements, then write it without `--dry-run`. A mark that differs or is refused goes back to him; the movements stay saved.
+- After his yes, write the movements first. Then run `plan mark --dry-run` with the real codes and compare it with what he approved: same plans, dates and movements. His one yes covers a mark that matches: this is the dry run he approved, so write it without `--dry-run` and without asking again. A mark that differs or is refused goes back to him; the movements stay saved.
 
   ```sh
   quaestor plan mark --dry-run <<'JSON'
@@ -121,7 +123,8 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
   ```
 
 - Before a write with `delete`, find in `payments` of a wide `plan due` range (a year each side) the dates that hold a deleted code, both halves of a transfer included. Those dates open again: after the write, connect them to the new codes in the same mark, shown in the same review.
-- After recording, run `plan due` and tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included, what came twice, and each `unusual` amount; for a fixed one, ask whether it has a new value.
+- Read what came twice and each `unusual` amount in the output of `plan mark`: its `dates`, and its `payments`, which list every movement of those dates, earlier ones included. For a fixed unusual one, ask whether it has a new value. A date already done is seen with a `plan due --from … --to …` range around the recorded rows.
+- `plan due` alone answers what he still has to pay or see: after every recording, tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included.
 - Then compare the calendar with `plan list`, as in "Comparing with the calendar" of the `recurring` skill.
 
 ## Amounts
