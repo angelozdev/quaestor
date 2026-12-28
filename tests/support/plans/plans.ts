@@ -1,4 +1,5 @@
 import { decode } from '@toon-format/toon'
+import { write } from '../books/books.ts'
 import { ledgerCli } from '../ledger/ledger.ts'
 import type { LedgerCli } from '../ledger/ledger.types.ts'
 
@@ -27,6 +28,17 @@ export function planArgv(name = 'Rent', flags: Flags = {}): string[] {
     return value === true ? [`--${flag}`] : [`--${flag}`, value]
   })
   return ['plan', 'add', name, ...given]
+}
+
+export function markPlans(cli: LedgerCli, body: unknown, ...flags: string[]) {
+  const stdin = typeof body === 'string' ? body : JSON.stringify(body)
+  return cli.run(['plan', 'mark', ...flags], stdin)
+}
+
+export async function recordedCodes(cli: LedgerCli, ...movements: unknown[]): Promise<string[]> {
+  const { code, stdout, stderr } = await write(cli, { movements })
+  if (code !== 0) throw new Error(`movement write exited ${code}: ${stderr}`)
+  return (decode(stdout) as { recorded: { id: string }[] }).recorded.map(({ id }) => id)
 }
 
 export async function addPlan(cli: LedgerCli, name?: string, flags?: Flags): Promise<string> {

@@ -1,8 +1,14 @@
-import { decode } from '@toon-format/toon'
+import { decode, encode } from '@toon-format/toon'
 import { describe, expect, it } from 'vitest'
+import { openBooks, spend } from '../../../../../tests/support/books/books.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
-import { addPlan, planCli } from '../../../../../tests/support/plans/plans.ts'
+import {
+  addPlan,
+  markPlans,
+  planCli,
+  recordedCodes,
+} from '../../../../../tests/support/plans/plans.ts'
 import { invalidInput } from '../../../../../tests/support/refusals/refusals.ts'
 
 const TODAY = '2027-01-08'
@@ -132,6 +138,40 @@ describe('quaestor plan due', () => {
       ['Rent', '2027-02-05', 'pending'],
       ['Rent', '2027-03-05', 'pending'],
     ])
+  })
+
+  it('a done date is listed with what paid it', async () => {
+    const books = await openBooks(planCli(TODAY))
+    const rent = await addPlan(books.cli, 'Rent', { every: '12' })
+    const [movement] = await recordedCodes(
+      books.cli,
+      spend(books, { date: '2027-01-07', amount: '-520' }),
+    )
+    await markPlans(books.cli, { settle: [{ plan: rent, due: '2027-01-05', movement }] })
+
+    const run = await books.cli.run(['plan', 'due', '--from', '2027-01-01', '--to', '2027-01-31'])
+
+    const date = {
+      plan: rent,
+      kind: 'charge',
+      name: 'Rent',
+      due: '2027-01-05',
+      status: 'done',
+      automatic: false,
+      varies: false,
+      expected: 500,
+      currency: 'USD',
+      unusual: true,
+    }
+    const payment = {
+      plan: rent,
+      due: '2027-01-05',
+      movement,
+      date: '2027-01-07',
+      amount: -520,
+      currency: 'USD',
+    }
+    expect(run.stdout).toBe(`${encode({ today: TODAY, dates: [date], payments: [payment] })}\n`)
   })
 
   it('nothing to show is two empty lists', async () => {

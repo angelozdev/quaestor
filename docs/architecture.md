@@ -110,7 +110,10 @@ Written for a reader that is a model, not a person.
   tag, a title or a movement the write names), `currency_mismatch`, `before_opening`,
   `same_account_transfer`, `archived` or `not_enough_units` (a title that would fall below
   zero units, named on every item of the write that carries its account and title, deletes
-  included), and nothing written;
+  included), and nothing written. The items of `plan mark` (`settle[0]`) take the codes
+  `not_found` (a plan or a live movement), `wrong_direction` (money in for a charge or an
+  occasion, money out for an income), `not_due` (the plan has no such date) and
+  `already_marked` (the same movement twice on one date);
   `unexpected`, 2, for any error no class names, with its message.
 - Quaestor's own failures are error classes in their module's `.errors.ts`, each
   extending `RefusedError` (exit 1) or `FailedError` (exit 2) from `#core/errors`

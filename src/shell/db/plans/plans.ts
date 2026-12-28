@@ -1,25 +1,78 @@
-import { isNull } from 'drizzle-orm'
-import { AlreadyExistsError, amountOf, type WriteDeps } from '#core/ledger'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { AlreadyExistsError, RefusedWriteError, amountOf, type WriteDeps } from '#core/ledger'
 import {
   DAYS_AHEAD,
+  checkMarks,
   datesBetween,
+  isUnusual,
   nextOpen,
   statusOf,
+  type Mark,
+  type MarkRequest,
   type PlanDates,
   type PlanDraft,
 } from '#core/plans'
+import { accounts } from '../accounts/accounts.schema.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
-import { plans } from './plans.schema.ts'
-import type { DueRow, DueWindow, PaymentRow, PlanRow } from './plans.types.ts'
+import { movements } from '../movements/movements.schema.ts'
+import { planMarks, plans } from './plans.schema.ts'
+import type { DueRow, DueWindow, MarkedRow, PaymentRow, PlanRow } from './plans.types.ts'
 
 type StoredPlan = typeof plans.$inferSelect
 
-function planDates({ kind, first, day, every, endedAt }: StoredPlan): PlanDates {
-  return { kind, schedule: endedAt === null ? { first, day, every } : null, marks: [] }
+type LoadedPlan = StoredPlan & { dates: PlanDates }
+
+const LIVE_MOVEMENT_OF_MARK = and(eq(movements.id, planMarks.movement), isNull(movements.deletedAt))
+
+function storedMarks(store: Store) {
+  return database(store)
+    .select({
+      plan: planMarks.planId,
+      due: planMarks.due,
+      marked: planMarks.movement,
+      movement: movements.id,
+      date: movements.date,
+      cents: movements.amount,
+      currency: accounts.currency,
+    })
+    .from(planMarks)
+    .leftJoin(movements, LIVE_MOVEMENT_OF_MARK)
+    .leftJoin(accounts, eq(accounts.id, movements.accountId))
+    .orderBy(movements.date, movements.seq)
+    .all()
 }
 
-function planRow(stored: StoredPlan, today: string): PlanRow {
+function marksByPlan(store: Store): Map<string, Map<string, Mark>> {
+  const byPlan = new Map<string, Map<string, Mark>>()
+  for (const { plan, due, marked, movement, date, cents, currency } of storedMarks(store)) {
+    const byDue = byPlan.get(plan) ?? new Map<string, Mark>()
+    const mark = byDue.get(due) ?? { due, skipped: false, payments: [] }
+    if (marked === null) mark.skipped = true
+    if (movement !== null)
+      mark.payments.push({ movement, date: date!, cents: cents!, currency: currency! })
+    byPlan.set(plan, byDue.set(due, mark))
+  }
+  return byPlan
+}
+
+function planDates(stored: StoredPlan, marks: Mark[]): PlanDates {
+  const { kind, first, day, every, endedAt } = stored
+  return { kind, schedule: endedAt === null ? { first, day, every } : null, marks }
+}
+
+function loadPlans(store: Store): Map<string, LoadedPlan> {
+  const marks = marksByPlan(store)
+  const stored = database(store).select().from(plans).orderBy(plans.name).all()
+  return new Map(
+    stored.map((plan) => {
+      const dates = planDates(plan, [...(marks.get(plan.id)?.values() ?? [])])
+      return [plan.id, { ...plan, dates }]
+    }),
+  )
+}
+
+function planRow(stored: StoredPlan, dates: PlanDates, today: string): PlanRow {
   const { id, kind, name, currency, varies, automatic, every, day, notice, note } = stored
   return {
     id,
@@ -31,7 +84,7 @@ function planRow(stored: StoredPlan, today: string): PlanRow {
     automatic,
     every,
     day,
-    next: nextOpen(planDates(stored), today),
+    next: nextOpen(dates, today),
     notice,
     note,
     ended: stored.endedAt !== null,
@@ -39,13 +92,9 @@ function planRow(stored: StoredPlan, today: string): PlanRow {
 }
 
 export function listPlans(store: Store, today: string): PlanRow[] {
-  return database(store)
-    .select()
-    .from(plans)
-    .where(isNull(plans.endedAt))
-    .orderBy(plans.name)
-    .all()
-    .map((stored) => planRow(stored, today))
+  return [...loadPlans(store).values()]
+    .filter((plan) => plan.endedAt === null)
+    .map((plan) => planRow(plan, plan.dates, today))
     .toSorted((a, b) => String(a.next).localeCompare(String(b.next)))
 }
 
@@ -64,44 +113,65 @@ export function insertPlan(
         .returning()
         .get(),
     )
-    return planRow(stored, today)
+    return planRow(stored, planDates(stored, []), today)
   } catch (error) {
     if (isUniqueViolation(error)) throw new AlreadyExistsError('plan', draft.name)
     throw error
   }
 }
 
-function windowDates(plan: PlanDates, window: DueWindow, today: string) {
+function dateState(plan: LoadedPlan, due: string, today: string) {
+  const mark = plan.dates.marks.find((marked) => marked.due === due)
+  const payments = mark?.payments ?? []
+  const { kind, currency, varies, amount: cents } = plan
+  return {
+    status: statusOf(kind, due, mark, today),
+    unusual: isUnusual({ kind, cents, currency, varies }, payments),
+    payments: payments.map(({ movement, date, cents, currency }) => ({
+      plan: plan.id,
+      due,
+      movement,
+      date,
+      amount: amountOf(cents),
+      currency,
+    })),
+  }
+}
+
+function windowDates(plan: LoadedPlan, window: DueWindow, today: string) {
   const ahead = Temporal.PlainDate.from(today).add({ days: DAYS_AHEAD }).toString()
   const [from, to] =
     window.kind === 'range'
       ? [window.from, window.to]
       : [null, window.kind === 'overdue' ? today : ahead]
-  const dates = datesBetween(plan, from, to).map((due) => {
-    const mark = plan.marks.find((marked) => marked.due === due)
-    return { due, status: statusOf(plan.kind, due, mark, today) }
-  })
+  const dates = datesBetween(plan.dates, from, to).map((due) => ({
+    due,
+    ...dateState(plan, due, today),
+  }))
   if (window.kind === 'range') return dates
   return dates.filter(
     ({ due, status }) => status === 'overdue' || (window.kind === 'upcoming' && due >= today),
   )
 }
 
-function dueRows(stored: StoredPlan, window: DueWindow, today: string): DueRow[] {
-  const { id, kind, name, automatic, varies, currency } = stored
-  const expected = amountOf(stored.amount)
-  return windowDates(planDates(stored), window, today).map(({ due, status }) => ({
-    plan: id,
-    kind,
-    name,
-    due,
-    status,
-    automatic,
-    varies,
-    expected,
-    currency,
-    unusual: null,
-  }))
+function dueRows(plan: LoadedPlan, window: DueWindow, today: string) {
+  const { id, kind, name, automatic, varies, currency } = plan
+  const expected = amountOf(plan.amount)
+  return windowDates(plan, window, today).map(({ due, status, unusual, payments }) => {
+    const row: DueRow = {
+      plan: id,
+      kind,
+      name,
+      due,
+      status,
+      automatic,
+      varies,
+      expected,
+      currency,
+      unusual,
+    }
+    return { row, payments }
+  })
 }
 
 export function dueDates(
@@ -109,12 +179,74 @@ export function dueDates(
   window: DueWindow,
   today: string,
 ): { today: string; dates: DueRow[]; payments: PaymentRow[] } {
-  const dates = database(store)
-    .select()
-    .from(plans)
-    .orderBy(plans.name)
-    .all()
-    .flatMap((stored) => dueRows(stored, window, today))
-    .toSorted((a, b) => a.due.localeCompare(b.due))
-  return { today, dates, payments: [] }
+  const listed = [...loadPlans(store).values()]
+    .flatMap((plan) => dueRows(plan, window, today))
+    .toSorted((a, b) => a.row.due.localeCompare(b.row.due))
+  return {
+    today,
+    dates: listed.map(({ row }) => row),
+    payments: listed.flatMap(({ payments }) => payments),
+  }
+}
+
+function liveMovements(store: Store, codes: string[]): Map<string, { cents: number }> {
+  return new Map(
+    database(store)
+      .select({ id: movements.id, cents: movements.amount })
+      .from(movements)
+      .where(and(inArray(movements.id, codes), isNull(movements.deletedAt)))
+      .all()
+      .map(({ id, cents }) => [id, { cents }]),
+  )
+}
+
+export function markDates(
+  store: Store,
+  request: MarkRequest,
+  now: Date,
+  today: string,
+): { dates: MarkedRow[]; payments: PaymentRow[] } {
+  const before = loadPlans(store)
+  const problems = checkMarks(request, {
+    plans: new Map([...before].map(([id, plan]) => [id, plan.dates])),
+    movements: liveMovements(
+      store,
+      request.settle.map(({ movement }) => movement),
+    ),
+  })
+  if (problems.length > 0) throw new RefusedWriteError(problems)
+  database(store)
+    .insert(planMarks)
+    .values(
+      request.settle.map(({ plan, due, movement }) => ({
+        planId: plan,
+        due,
+        movement,
+        createdAt: now.toISOString(),
+      })),
+    )
+    .run()
+  const after = loadPlans(store)
+  const touched = new Map(request.settle.map((mark) => [`${mark.plan} ${mark.due}`, mark]))
+  const listed = [...touched.values()]
+    .map(({ plan, due }) => {
+      const { name, currency, amount } = after.get(plan)!
+      const { status, unusual, payments } = dateState(after.get(plan)!, due, today)
+      const row: MarkedRow = {
+        plan,
+        name,
+        due,
+        before: dateState(before.get(plan)!, due, today).status,
+        after: status,
+        expected: amountOf(amount),
+        currency,
+        unusual,
+      }
+      return { row, payments }
+    })
+    .toSorted((a, b) => a.row.due.localeCompare(b.row.due) || a.row.name.localeCompare(b.row.name))
+  return {
+    dates: listed.map(({ row }) => row),
+    payments: listed.flatMap(({ payments }) => payments),
+  }
 }

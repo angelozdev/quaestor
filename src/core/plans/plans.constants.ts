@@ -5,3 +5,16 @@ export const MAX_EVERY = 120
 export const MAX_NOTICE = 28
 
 export const DAYS_AHEAD = 30
+
+export const UNUSUAL_PERCENT = 25
+
+export const PERCENT = 100
+
+export const PLAN_PROBLEM_CODES = {
+  NotFound: 'not_found',
+  WrongDirection: 'wrong_direction',
+  NotDue: 'not_due',
+  AlreadyMarked: 'already_marked',
+} as const
+
+export const PLAN_KIND_NAMES = { charge: 'a charge', occasion: 'an occasion', income: 'an income' }

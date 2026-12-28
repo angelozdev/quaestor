@@ -42,3 +42,22 @@ export const plans = sqliteTable(
       .where(sql`${table.endedAt} IS NULL`),
   ],
 )
+
+export const planMarks = sqliteTable(
+  'plan_marks',
+  {
+    planId: text('plan_id')
+      .notNull()
+      .references(() => plans.id),
+    due: text().notNull(),
+    movement: text(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    check('plan_marks_due', sql`date(${table.due}) IS ${table.due}`),
+    uniqueIndex('plan_marks_movement_unique').on(table.planId, table.due, table.movement),
+    uniqueIndex('plan_marks_skip_unique')
+      .on(table.planId, table.due)
+      .where(sql`${table.movement} IS NULL`),
+  ],
+)

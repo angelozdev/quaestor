@@ -42,3 +42,14 @@ export type PaymentRow = {
   amount: number
   currency: string
 }
+
+export type MarkedRow = {
+  plan: string
+  name: string
+  due: string
+  before: DateStatus
+  after: DateStatus
+  expected: number
+  currency: string
+  unusual: boolean | null
+}
