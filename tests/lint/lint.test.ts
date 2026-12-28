@@ -276,6 +276,31 @@ describe.concurrent('lint', () => {
     expectFailure(expect, drizzle, storeFile, 'only src/shell/db knows the ORM')
   })
 
+  it('fails when the code of what is real imports plans, and passes inside plans', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const real = [
+      'src/core/report/sample.ts',
+      'src/shell/db/movements/sample.ts',
+      'src/shell/cli/commands/report/sample.ts',
+    ]
+    const plans = ['src/shell/db/plans/sample.ts', 'src/shell/cli/commands/plan-add/sample.ts']
+    const sources = ['#core/plans', '#shell/db/plans'].map((path) => `import '${path}'\n`)
+
+    const results = await Promise.all(
+      sources.map(async (source) => ({
+        real: await lintEach(onTestFinished, real, source),
+        plans: await lintEach(onTestFinished, plans, source),
+      })),
+    )
+
+    for (const result of results) {
+      expectEachFailure(expect, result.real, real, 'what is real never knows about plans')
+      expectEachPass(expect, result.plans, plans)
+    }
+  })
+
   it('fails when tests/support/store imports mkdtemp instead of using tempDir', async ({
     expect,
     onTestFinished,

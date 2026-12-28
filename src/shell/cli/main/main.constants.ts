@@ -13,4 +13,5 @@ export const COMMAND_GROUPS = {
   movement: 'movements and transfers',
   holding: 'the titles each account holds',
   rate: 'rates from a foreign currency to COP',
+  plan: 'charges, occasions and income that repeat',
 } as const

@@ -22,6 +22,10 @@
           {
             "regex": "^just-",
             "message": "only src/core/utils wraps just-* packages"
+          },
+          {
+            "regex": "^#core/plans$|^#shell/db/plans$|/plans/",
+            "message": "what is real never knows about plans"
           }
         ]
       }
@@ -38,6 +42,10 @@
               {
                 "regex": "^just-",
                 "message": "only src/core/utils wraps just-* packages"
+              },
+              {
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/",
+                "message": "what is real never knows about plans"
               }
             ]
           }
@@ -179,6 +187,10 @@
               {
                 "regex": "^just-",
                 "message": "only src/core/utils wraps just-* packages"
+              },
+              {
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/",
+                "message": "what is real never knows about plans"
               }
             ]
           }
@@ -204,6 +216,74 @@
               {
                 "group": ["#shell/*"],
                 "message": "src/core never imports the shell"
+              },
+              {
+                "regex": "^#core/plans$|^#shell/db/plans$|/plans/",
+                "message": "what is real never knows about plans"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/core/plans/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["node:*"],
+                "message": "src/core performs no I/O"
+              },
+              {
+                "group": ["drizzle-orm", "drizzle-orm/*"],
+                "message": "only src/shell/db knows the ORM"
+              },
+              {
+                "group": ["#shell/*"],
+                "message": "src/core never imports the shell"
+              },
+              {
+                "regex": "^just-",
+                "message": "only src/core/utils wraps just-* packages"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shell/db/plans/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^just-",
+                "message": "only src/core/utils wraps just-* packages"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shell/cli/commands/plan-*/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["node:sqlite", "drizzle-orm", "drizzle-orm/*"],
+                "message": "only src/shell/db knows the database"
+              },
+              {
+                "regex": "^just-",
+                "message": "only src/core/utils wraps just-* packages"
               }
             ]
           }

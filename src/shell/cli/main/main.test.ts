@@ -17,9 +17,10 @@ const MISSING_COMMAND = {
     'holding',
     'report',
     'rate',
+    'plan',
   ],
   message:
-    'missing command: use one of backup, account, group, category, tag, title, movement, holding, report, rate',
+    'missing command: use one of backup, account, group, category, tag, title, movement, holding, report, rate, plan',
 }
 
 describe('main', () => {
@@ -34,7 +35,7 @@ describe('main', () => {
     expect(stderr).toBe('')
   })
 
-  it('--help lists backup, the account, group, category, tag, title, movement and holding groups, report and the rate group as its commands', async () => {
+  it('--help lists backup, the account, group, category, tag, title, movement and holding groups, report and the rate and plan groups as its commands', async () => {
     const { stdout } = await runCli(['--help'])
 
     const commands = stdout.slice(stdout.indexOf('Commands:')).trimEnd().split('\n').slice(1)
@@ -51,6 +52,7 @@ describe('main', () => {
         /^ {2}report \[options\]\s+spending and income of a period, by group and category$/,
       ),
       expect.stringMatching(/^ {2}rate\s+rates from a foreign currency to COP$/),
+      expect.stringMatching(/^ {2}plan\s+charges, occasions and income that repeat$/),
     ])
   })
 

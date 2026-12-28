@@ -34,6 +34,19 @@ pace") is Claude's job, never a hard-coded rule.
   module imports `just-*`. Both are lint rules.
 - `quaestor` is the only writer of data. Claude never opens the SQLite file.
 
+## What is real and what is planned
+
+What is real is never joined to plans or budgets. Decided by Angelo on 2026-12-28.
+
+- Accounts, movements, transfers, categories, tags, titles, holdings, rates and reports
+  hold, read and print nothing about plans.
+- Plans live in tables and commands of their own. Deleting every plan leaves every balance
+  and every report identical to the cent.
+- The arrow goes one way: a plan may name the code of a movement, and the movement does not
+  know. It is a plain code, with no foreign key.
+- A lint rule fails when the code of what is real imports the code of plans. The only place
+  that knows both is the entry point that registers the commands.
+
 ## The CLI contract
 
 Written for a reader that is a model, not a person.
@@ -77,7 +90,7 @@ Written for a reader that is a model, not a person.
   `migration` and the `reason`, the store left as it was; `unknown_migrations`, 2,
   when the store holds migrations this code does not ship, with their `names`, the
   store left as it was; `already_exists`, 1, when a name is already taken, with the
-  `kind` (`account`, `group`, `category`, `tag` or `title`) and the `name`; `not_found`, 1,
+  `kind` (`account`, `group`, `category`, `tag`, `title` or `plan`) and the `name`; `not_found`, 1,
   when a code or a name names nothing live, with the `kind` and the `value`; `missing_rate`, 1, when a report counts a foreign currency with no
   rate, with every such `currencies`; `group_not_empty`, 1, when a group to delete still holds
   a category, archived ones included, with the `group` and its `categories`; `balance_not_zero`, 1, when
