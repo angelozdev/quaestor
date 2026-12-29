@@ -1,6 +1,6 @@
 # What he can afford
 
-Status: approved by Angelo on 2026-12-29, being built.
+Status: released on 2026-12-29.
 
 ## Why
 
