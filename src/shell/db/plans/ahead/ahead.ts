@@ -1,4 +1,4 @@
-import { everydaySpending, spentBetween, type Period } from '#core/everyday'
+import { everydaySpending, spentBetween } from '#core/everyday'
 import { LOCAL_CURRENCY, addCents, amountOf, centsOf } from '#core/ledger'
 import { datesBetween, monthEnd, statusOn, type DateStatus } from '#core/plans'
 import type { Store } from '../../database/database.types.ts'
@@ -8,15 +8,13 @@ import { datedRates } from '../available/available.ts'
 import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { comparison, localTotal } from '../pool/pool.ts'
 import type { Money } from '../pool/pool.types.ts'
-import type { Ahead, AheadRequest, EverydayRows, PlanMonth, Spent } from './ahead.types.ts'
+import type { Ahead, AheadRequest, PlanMonth, ToLocal } from './ahead.types.ts'
 import { projected } from './projection.ts'
-import { unplannedSpending } from './purchases.ts'
+import { leftOutRows, localPurchases, unplannedSpending } from './purchases.ts'
 
 type Outgoing = { plan: LoadedPlan; months: PlanMonth[] }
 
 type Incoming = { plan: LoadedPlan; pending: string[]; overdue: string[] }
-
-type ToLocal = (money: Money[]) => number
 
 function rowDays(today: string, day: string): string[] {
   const days: string[] = []
@@ -79,27 +77,15 @@ function unseenRows(incoming: Incoming[]): Ahead['unseen'] {
   )
 }
 
-function everydayRows(period: Period, spent: Spent[], local: ToLocal) {
-  const stored = new Map(spent.map((movement) => [movement.id, movement]))
-  const purchases = spent.map((movement) => ({
-    movement: movement.id,
-    date: movement.date,
-    category: movement.category,
-    cents: 0 - local([movement]),
-  }))
-  const { monthly, leftOut } = everydaySpending(purchases, period)
-  const total = leftOut.reduce((sum, { cents }) => addCents(sum, cents), 0)
-  const rows: EverydayRows = {
-    everyday: { ...period, monthly: amountOf(monthly), leftOut: amountOf(total) },
-    leftOut: leftOut.map(({ movement, date }) => {
-      const { payee, cents, currency } = stored.get(movement)!
-      return { movement, date, payee, amount: amountOf(0 - cents), currency }
-    }),
-  }
-  return { monthly, rows }
+function printed(cents: number | null): number | null {
+  return cents === null ? null : amountOf(cents)
 }
 
-export function moneyAhead(store: Store, { day }: AheadRequest, today: string): Ahead {
+function sumUnlessNull(...parts: (number | null)[]): number | null {
+  return parts.reduce((sum, part) => (sum === null || part === null ? null : addCents(sum, part)))
+}
+
+export function moneyAhead(store: Store, { day, price }: AheadRequest, today: string): Ahead {
   const plans = [...loadPlans(store).values()]
   const { held } = loadAsides(store)
   const days = rowDays(today, day)
@@ -118,38 +104,43 @@ export function moneyAhead(store: Store, { day }: AheadRequest, today: string): 
     ...outgoing.flatMap((out) => owedMoney(out, last)),
     ...incoming.flatMap((into) => incomeMoney(into, day)),
     ...spent,
+    ...(price === null ? [] : [price]),
   ])
   const stored = listRates(store)
   const local: ToLocal = (money) => localTotal(money, stored)
-  const { monthly, rows } = everydayRows(period, spent, local)
+  const { monthly, leftOut } = everydaySpending(localPurchases(spent, local), period)
+  const inAccounts = totals.accounts === null ? null : centsOf(String(totals.accounts))
+  const cost = price === null ? null : local([price])
   const figures = days.map((rowDay, index) => {
     const income = local(incoming.flatMap((into) => incomeMoney(into, rowDay)))
     const payments = local(outgoing.flatMap((out) => owedMoney(out, index)))
     const everyday = spentBetween(monthly, today, rowDay)
     const aside = local(outgoing.map((out) => heldMoney(out, index)))
-    const available =
-      totals.accounts === null
-        ? null
-        : amountOf(
-            [income, -payments, -everyday, -aside].reduce(
-              addCents,
-              centsOf(String(totals.accounts)),
-            ),
-          )
-    return { day: rowDay, income, payments, everyday, aside, available }
+    const available = sumUnlessNull(inAccounts, income, -payments, -everyday, -aside)
+    const left = sumUnlessNull(available, cost === null ? null : -cost)
+    return { day: rowDay, income, payments, everyday, aside, available, left }
   })
-  const { income, payments, everyday, aside, available } = figures[last]!
+  const { income, payments, everyday, aside, available, left } = figures[last]!
   const notMonthly = incoming.filter(({ plan }) => plan.every !== 1)
   return {
     today,
     day,
-    ...rows,
+    everyday: {
+      ...period,
+      monthly: amountOf(monthly),
+      leftOut: amountOf(leftOut.reduce((sum, { cents }) => addCents(sum, cents), 0)),
+    },
+    leftOut: leftOutRows(leftOut, spent),
     payments: paymentRows(outgoing, last),
     income: incomeRows(incoming, day),
     unseen: unseenRows(incoming),
     accounts,
     rates: datedRates(store, rates),
-    months: figures.map((row) => ({ day: row.day, available: row.available })),
+    months: figures.map((row) => ({
+      day: row.day,
+      available: printed(row.available),
+      left: printed(row.left),
+    })),
     totals: {
       currency: LOCAL_CURRENCY,
       accounts: totals.accounts,
@@ -157,7 +148,9 @@ export function moneyAhead(store: Store, { day }: AheadRequest, today: string): 
       payments: amountOf(payments),
       everyday: amountOf(everyday),
       aside: amountOf(aside),
-      available,
+      available: printed(available),
+      price: printed(cost),
+      left: printed(left),
       notMonthly: amountOf(local(notMonthly.flatMap((into) => incomeMoney(into, day)))),
     },
   }

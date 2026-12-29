@@ -1,5 +1,6 @@
 import { and, eq, isNull, lte } from 'drizzle-orm'
-import type { Period } from '#core/everyday'
+import type { Period, Purchase } from '#core/everyday'
+import { amountOf } from '#core/ledger'
 import { accounts } from '../../accounts/accounts.schema.ts'
 import { categories } from '../../categories/categories.schema.ts'
 import { database } from '../../database/database.ts'
@@ -7,7 +8,7 @@ import type { Store } from '../../database/database.types.ts'
 import { groups } from '../../groups/groups.schema.ts'
 import { movements } from '../../movements/movements.schema.ts'
 import type { LoadedPlan } from '../plans.ts'
-import type { Spent } from './ahead.types.ts'
+import type { Ahead, Spent, ToLocal } from './ahead.types.ts'
 
 function spendingMovements(store: Store, today: string): Spent[] {
   return database(store)
@@ -49,4 +50,21 @@ export function unplannedSpending(
     period: { from, to: today },
     spent: spent.filter(({ id, date }) => date >= from && !connected.has(id)),
   }
+}
+
+export function localPurchases(spent: Spent[], local: ToLocal): Purchase[] {
+  return spent.map((movement) => ({
+    movement: movement.id,
+    date: movement.date,
+    category: movement.category,
+    cents: 0 - local([movement]),
+  }))
+}
+
+export function leftOutRows(leftOut: Purchase[], spent: Spent[]): Ahead['leftOut'] {
+  const stored = new Map(spent.map((movement) => [movement.id, movement]))
+  return leftOut.map(({ movement, date }) => {
+    const { payee, cents, currency } = stored.get(movement)!
+    return { movement, date, payee, amount: amountOf(0 - cents), currency }
+  })
 }

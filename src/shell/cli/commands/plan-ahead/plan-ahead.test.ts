@@ -420,6 +420,126 @@ describe('quaestor plan ahead with everyday spending', () => {
   })
 })
 
+const INVESTING = { amount: '100', next: '2027-01-20' } as const
+
+async function tripAhead() {
+  const cli = planCli('2027-01-04')
+  await setUsdRate(cli)
+  const bank = await addAccount(cli, 'Bank', 'COP', '9660000')
+  const dollars = await addAccount(cli, 'Dollars', 'USD', '1150')
+  const food = await addCategory(cli)
+  const books = { wallet: dollars, food }
+  const [camera] = await recordedCodes(
+    cli,
+    spend(books, { date: '2026-06-08', payee: 'Camera shop', amount: '-900' }),
+    ...monthly(12).map((date) =>
+      spend(books, { account: bank, currency: 'COP', date, amount: '-730000' }),
+    ),
+  )
+  const on = planCli(TODAY, cli.dataDir)
+  await poolOf(on, bank, dollars)
+  const investing = await addPlan(on, 'Investing', INVESTING)
+  const rent = await addPlan(on, 'Rent', RENT)
+  const salary = await addPlan(on, 'Salary', SALARY)
+  const bonus = await addPlan(on, 'Bonus', BONUS)
+  const tax = await addPlan(on, 'Car tax', TAX)
+  await setAsideFor(on, [tax, '75000'])
+  const accounts = [
+    { account: bank, name: 'Bank', currency: 'COP', balance: 900000 },
+    { account: dollars, name: 'Dollars', currency: 'USD', balance: 250 },
+  ]
+  return { cli: on, accounts, camera, investing, rent, salary, bonus, tax }
+}
+
+describe('quaestor plan ahead with a price', () => {
+  it('what is left after paying it is given, for the day and for each month', async () => {
+    const { cli, accounts, camera, investing, rent, salary, bonus } = await tripAhead()
+
+    const run = await cli.run([
+      'plan',
+      'ahead',
+      '2027-03-31',
+      '--price',
+      '800',
+      '--currency',
+      'USD',
+    ])
+
+    const expected = {
+      today: TODAY,
+      day: '2027-03-31',
+      everyday: { from: YEAR_AGO, to: TODAY, monthly: 730000, leftOut: 3600000 },
+      leftOut: [
+        {
+          movement: camera,
+          date: '2026-06-08',
+          payee: 'Camera shop',
+          amount: 900,
+          currency: 'USD',
+        },
+      ],
+      payments: [
+        { plan: investing, name: 'Investing', dates: 3, total: 300, currency: 'USD' },
+        { plan: rent, name: 'Rent', dates: 3, total: 1800000, currency: 'COP' },
+      ],
+      income: [
+        { plan: bonus, name: 'Bonus', every: 3, dates: 1, total: 1000000, currency: 'COP' },
+        { plan: salary, name: 'Salary', every: 1, dates: 3, total: 1500, currency: 'USD' },
+      ],
+      unseen: [],
+      accounts,
+      rates: [{ currency: 'USD', rate: 4000, updated: '2027-01-04' }],
+      months: [
+        { day: '2027-01-31', available: 2273000, left: -927000 },
+        { day: '2027-02-28', available: 2526000, left: -674000 },
+        { day: '2027-03-31', available: 3707000, left: 507000 },
+      ],
+      totals: {
+        currency: 'COP',
+        accounts: 1900000,
+        income: 7000000,
+        payments: 3000000,
+        everyday: 1968000,
+        aside: 225000,
+        available: 3707000,
+        price: 3200000,
+        left: 507000,
+        notMonthly: 1000000,
+      },
+    }
+    expect(run).toEqual({ code: 0, stdout: `${encode(expected)}\n`, stderr: 'env: test\n' })
+  })
+
+  it('without a price nothing is said of what is left', async () => {
+    const { cli } = await tripAhead()
+
+    expect(await ahead(cli, '2027-01-31')).toMatchObject({
+      months: [{ available: 2273000, left: null }],
+      totals: { available: 2273000, price: null, left: null },
+    })
+  })
+
+  it.each([
+    ['a price with no currency', ['--price', '800'], 'currency: is required'],
+    ['a currency with no price', ['--currency', 'USD'], 'price: is required'],
+    ['a price of 0', ['--price', '0', '--currency', 'USD'], 'price: must be above 0'],
+  ])('%s is refused', async (_case, flags, issue) => {
+    const run = await planCli(TODAY).run(['plan', 'ahead', TODAY, ...flags])
+
+    const error = { code: 'invalid_input', issues: [issue], message: issue }
+    expect(run).toEqual({ code: 1, stdout: '', stderr: `${encode({ error })}\n` })
+  })
+
+  it('a price in a currency with no rate is refused', async () => {
+    const { cli } = await banked()
+
+    const run = await cli.run(['plan', 'ahead', TODAY, '--price', '8', '--currency', 'EUR'])
+
+    expect(run.code).toBe(1)
+    expect(run.stderr).toContain('missing_rate')
+  })
+})
+
 const cents = fc.integer({ min: 1, max: 9_000_000 })
 
 const firstDay = fc.integer({ min: 0, max: 150 }).map(dayAfter)
@@ -499,7 +619,7 @@ describe('quaestor plan ahead beside plan available', () => {
           const { dates } = decode(stdout) as { dates: Due[] }
           for (const today of eventDays(dates, day)) {
             const now = planCli(today, cli.dataDir)
-            await now.run(['plan', 'aside', '--pending'])
+            if (today.endsWith('-01')) await now.run(['plan', 'aside', '--pending'])
             for (const { plan: id, kind, due, expected } of dates.filter(
               (date) => date.due === today,
             )) {

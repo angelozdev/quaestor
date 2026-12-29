@@ -29,7 +29,7 @@ the branch `affordability`; one reviewer reads the whole branch at the end.
   purchase connected to a plan is not in it; a transfer and an income are not; a refund lowers it; a purchase far above
   is left out and listed, with its refund; one that repeats stays; equal purchases all stay; less than a year of
   history; never below zero; in USD.
-- [ ] **3. A price.** `--price` and `--currency` give `left`, also per month. Tests: the example of the spec, to the
+- [x] **3. A price.** `--price` and `--currency` give `left`, also per month. Tests: the example of the spec, to the
   letter; below zero; one flag without the other.
 - [ ] **4. Pausing a plan.** `--pausing` gives how many dates have to be skipped. Tests: the example of the spec; none
   needed; not enough; the plans it refuses; without a price.

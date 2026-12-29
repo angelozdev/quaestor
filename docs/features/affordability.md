@@ -45,7 +45,7 @@ It is what he has in the `plan pool` accounts today,
   `available-this-month.md`, overdue ones included. Investing is one of them, so the answer is for living
   as he lives now. Decided by Angelo on 2026-12-29;
 - less his everyday spending for each day after today up to that day;
-- less what will be set aside that day for later dates, if each month sets aside its quota.
+- less what will be set aside that day for later dates, if each month sets aside its quota on its first day.
 
 And then:
 

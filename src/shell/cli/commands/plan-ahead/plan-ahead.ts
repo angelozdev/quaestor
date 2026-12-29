@@ -10,6 +10,10 @@ export const planAheadCommand: CliCommand = {
   group: 'plan',
   description: 'what will be available on a day ahead, if every plan happens as expected',
   arguments: [{ name: 'day', description: 'up to 24 months ahead, such as 2027-07-15' }],
+  options: [
+    { flags: '--price <amount>', description: 'what he wants to buy that day, such as "800"' },
+    { flags: '--currency <code>', description: 'the currency of the price, such as USD' },
+  ],
   run: (context, options, args, flags) => {
     const today = localDay(context.clock())
     const request = parsed(planAheadSchema(today), { day: args[0], ...flags })
