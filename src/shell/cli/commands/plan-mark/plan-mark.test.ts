@@ -7,6 +7,7 @@ import {
   markPlans,
   planCli,
   recordedCodes,
+  setAsideFor,
 } from '../../../../../tests/support/plans/plans.ts'
 import {
   invalidInput,
@@ -16,10 +17,21 @@ import {
 import { expectWrite } from '../../../../../tests/support/writes/writes.ts'
 
 const TODAY = '2027-01-08'
+const TOMORROW = '2027-01-09'
+const CHRISTMAS_DAY = '2027-12-24'
+
+const CHRISTMAS = {
+  kind: 'occasion',
+  amount: '600',
+  every: '12',
+  next: CHRISTMAS_DAY,
+  aside: true,
+} as const
 
 type Marked = {
   dates: { plan: string; due: string; before: string; after: string; unusual: boolean | null }[]
   payments: { due: string; movement: string; amount: number; currency: string }[]
+  asides: { plan: string; name: string; currency: string; before: number; after: number }[]
 }
 
 async function marking(today = TODAY) {
@@ -52,6 +64,28 @@ async function nextDates(cli: Awaited<ReturnType<typeof marking>>['cli']) {
   return (decode(stdout) as { plans: { next: string }[] }).plans.map(({ next }) => next)
 }
 
+async function settingAside(held = '550') {
+  const marked = await marking()
+  const christmas = await addPlan(marked.cli, 'Christmas', CHRISTMAS)
+  await setAsideFor(marked.cli, [christmas, held])
+  const present = async (amount: string, extra: Json = {}) => {
+    const movement = await marked.pay({ amount, ...extra })
+    return { movement, ...(await marked.settle([christmas, CHRISTMAS_DAY, movement])) }
+  }
+  return { ...marked, christmas, present }
+}
+
+async function held(cli: Awaited<ReturnType<typeof marking>>['cli']) {
+  const { stdout } = await cli.run(['plan', 'quota'])
+  return (decode(stdout) as { plans: { name: string; aside: number }[] }).plans.map(
+    ({ name, aside }) => [name, aside],
+  )
+}
+
+function change(plan: string, before: number, after: number, name = 'Christmas') {
+  return { plan, name, currency: 'USD', before, after }
+}
+
 function refs(plan: string, ...dues: string[]) {
   return dues.map((due) => ({ plan, due }))
 }
@@ -81,6 +115,7 @@ describe('quaestor plan mark', () => {
         },
       ],
       payments: [],
+      asides: [],
     })
     expect((await statuses(cli))[0]).toEqual(['2027-01-05', 'skipped'])
     expect(await nextDates(cli)).toEqual(['2027-02-05'])
@@ -270,6 +305,7 @@ describe('quaestor plan mark', () => {
       payments: [
         { plan: rent, due: '2027-01-05', movement, date: TODAY, amount: -500, currency: 'USD' },
       ],
+      asides: [],
     })
     expect(await nextDates(cli)).toEqual(['2027-02-05'])
   })
@@ -438,6 +474,106 @@ describe('quaestor plan mark', () => {
         message: `plan ${rent} is not marked on 2027-01-05`,
       }),
     )
+  })
+
+  it('a payment takes what was set aside, and the rest stays', async () => {
+    const { cli, christmas, present } = await settingAside()
+
+    const first = await present('-250')
+    const second = await present('-350')
+
+    expect(first.asides).toEqual([change(christmas, 550, 300)])
+    expect(second.asides).toEqual([change(christmas, 300, 0)])
+    expect(await held(cli)).toEqual([['Christmas', 0]])
+  })
+
+  it('a payment above what was set aside leaves no debt', async () => {
+    const { cli, christmas, present } = await settingAside('100')
+
+    const { asides } = await present('-250')
+    await setAsideFor(planCli(TOMORROW, cli.dataDir), [christmas, '50'])
+
+    expect(asides).toEqual([change(christmas, 100, 0)])
+    expect(await held(cli)).toEqual([['Christmas', 50]])
+  })
+
+  it('a payment of two dates takes its amount once', async () => {
+    const { cli, pay, settle } = await marking()
+    const rent = await addPlan(cli, 'Rent', { aside: true })
+    await setAsideFor(cli, [rent, '800'])
+    const movement = await pay()
+
+    const { asides } = await settle([rent, '2027-01-05', movement], [rent, '2027-02-05', movement])
+
+    expect(asides).toEqual([change(rent, 800, 300, 'Rent')])
+  })
+
+  it('a movement shared by two plans takes no more than it cost', async () => {
+    const { cli, christmas, pay, settle } = await settingAside('80')
+    const birthday = await addPlan(cli, 'Birthday', CHRISTMAS)
+    await setAsideFor(cli, [birthday, '80'])
+    const movement = await pay({ amount: '-100' })
+
+    const paid = await settle(
+      [christmas, CHRISTMAS_DAY, movement],
+      [birthday, CHRISTMAS_DAY, movement],
+    )
+    const reopened = await markPlans(cli, { reopen: refs(christmas, CHRISTMAS_DAY) })
+
+    expect(paid.asides).toEqual([change(birthday, 80, 60, 'Birthday'), change(christmas, 80, 0)])
+    expect((decode(reopened.stdout) as Marked).asides).toEqual([
+      change(birthday, 60, 0, 'Birthday'),
+      change(christmas, 0, 80),
+    ])
+  })
+
+  it('a payment in another currency takes nothing', async () => {
+    const { books, christmas, present } = await settingAside()
+
+    const { asides } = await present('-121000', { account: books.bank, currency: 'COP' })
+
+    expect(asides).toEqual([change(christmas, 550, 550)])
+  })
+
+  it('a payment recorded late takes what was set aside before it was connected', async () => {
+    const { christmas, present } = await settingAside()
+
+    const { asides } = await present('-250', { date: '2027-01-02' })
+
+    expect(asides).toEqual([change(christmas, 550, 300)])
+  })
+
+  it('reopening gives back what a payment took', async () => {
+    const { cli, christmas, present } = await settingAside()
+    await present('-250')
+
+    const run = await markPlans(cli, { reopen: refs(christmas, CHRISTMAS_DAY) })
+
+    expect((decode(run.stdout) as Marked).asides).toEqual([change(christmas, 300, 550)])
+    expect(await held(cli)).toEqual([['Christmas', 550]])
+  })
+
+  it('deleting a payment gives back what it took, beside what was set aside since', async () => {
+    const { cli, christmas, present } = await settingAside()
+    const { movement } = await present('-250')
+    await setAsideFor(planCli(TOMORROW, cli.dataDir), [christmas, '40'])
+
+    await write(cli, { delete: [movement] })
+
+    expect(await held(cli)).toEqual([['Christmas', 590]])
+  })
+
+  it('a plan without aside is not in asides', async () => {
+    const { cli, christmas, pay, settle } = await settingAside()
+    const rent = await addPlan(cli)
+    const movement = await pay()
+
+    const { asides } = await settle(
+      [rent, '2027-01-05', movement],
+      [christmas, CHRISTMAS_DAY, movement],
+    )
+
+    expect(asides).toEqual([change(christmas, 550, 50)])
   })
 
   it('--dry-run on plan mark writes nothing', async () => {

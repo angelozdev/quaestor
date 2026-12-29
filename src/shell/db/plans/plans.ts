@@ -7,6 +7,7 @@ import {
   type WriteDeps,
 } from '#core/ledger'
 import {
+  ASIDE_HELD_MESSAGE,
   DAYS_AHEAD,
   EndedError,
   InvalidPlanError,
@@ -20,6 +21,7 @@ import {
   nextOpen,
   nextScheduled,
   statusOf,
+  type DateRef,
   type Mark,
   type MarkRequest,
   type PlanDates,
@@ -29,7 +31,8 @@ import { accounts } from '../accounts/accounts.schema.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
 import { movements } from '../movements/movements.schema.ts'
-import { heldByPlan } from './asides/held.ts'
+import type { AsideRow } from './asides/asides.types.ts'
+import { asideRows, loadAsides } from './asides/held.ts'
 import { planMarks, plans } from './plans.schema.ts'
 import type {
   DueRow,
@@ -249,8 +252,8 @@ export function updatePlan(
   const before = planRow(plan, plan.dates, today)
   const fields = { ...change, ...(cents !== undefined && { amount: cents }) }
   assertWholePlan({ ...plan, ...fields })
-  if (change.aside === false && heldByPlan(store).get(id))
-    throw new InvalidPlanError(id, 'take out what is set aside first')
+  if (change.aside === false && loadAsides(store).held.get(id))
+    throw new InvalidPlanError(id, ASIDE_HELD_MESSAGE)
   const moves = change.first !== undefined || change.every !== undefined
   if (moves) assertMovable(plan, change.first, today)
   try {
@@ -283,8 +286,9 @@ export function endPlan(
   id: string,
   now: Date,
   today: string,
-): { plan: PlanRow; dropped: string[] } {
+): { plan: PlanRow; dropped: string[]; freed: number } {
   const plan = loadRunningPlan(store, id)
+  const freed = amountOf(loadAsides(store).held.get(id) ?? 0)
   const instant = now.toISOString()
   const stored = database(store)
     .update(plans)
@@ -295,6 +299,7 @@ export function endPlan(
   return {
     plan: planRow(stored, planDates(stored, plan.dates.marks), today),
     dropped: unmarkedOverdue(plan, today),
+    freed,
   }
 }
 
@@ -345,13 +350,26 @@ function markedDate(
   return { row, payments }
 }
 
+function touchedAsides(
+  plans: Map<string, LoadedPlan>,
+  marked: DateRef[],
+  before: Map<string, number>,
+  after: Map<string, number>,
+): LoadedPlan[] {
+  const touched = new Set(marked.map(({ plan }) => plan))
+  return [...plans.values()].filter(
+    ({ id, aside }) => aside && (touched.has(id) || before.get(id) !== after.get(id)),
+  )
+}
+
 export function markDates(
   store: Store,
   request: MarkRequest,
   now: Date,
   today: string,
-): { dates: MarkedRow[]; payments: PaymentRow[] } {
+): { dates: MarkedRow[]; payments: PaymentRow[]; asides: AsideRow[] } {
   const before = loadPlans(store)
+  const { held } = loadAsides(store)
   const problems = checkMarks(request, {
     plans: new Map([...before].map(([id, plan]) => [id, plan.dates])),
     movements: liveMovements(
@@ -362,6 +380,7 @@ export function markDates(
   if (problems.length > 0) throw new RefusedWriteError(problems)
   writeMarks(store, request, now)
   const after = loadPlans(store)
+  const heldAfter = loadAsides(store).held
   const marked = [...request.reopen, ...request.settle, ...request.skip]
   const touched = new Map(marked.map((mark) => [`${mark.plan} ${mark.due}`, mark]))
   const listed = [...touched.values()]
@@ -370,5 +389,6 @@ export function markDates(
   return {
     dates: listed.map(({ row }) => row),
     payments: listed.flatMap(({ payments }) => payments),
+    asides: asideRows(touchedAsides(after, marked, held, heldAfter), held, heldAfter),
   }
 }

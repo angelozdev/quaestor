@@ -1,3 +1,7 @@
+import type { AsideStep } from '#core/plans'
+
+export type Asides = { steps: AsideStep[]; held: Map<string, number> }
+
 export type AsideRow = {
   plan: string
   name: string

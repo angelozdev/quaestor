@@ -1,7 +1,7 @@
 import { decode } from '@toon-format/toon'
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { addPlan, markPlans, planCli } from '../support/plans/plans.ts'
+import { addPlan, markPlans, planCli, setAsideFor } from '../support/plans/plans.ts'
 import { mixedMoves, recordMixed, reportBooks } from '../support/reports/reports.ts'
 
 const FIFTY_BOOKS_TIMEOUT_MS = 30_000
@@ -20,6 +20,8 @@ const plan = fc.record({
 })
 
 const plans = fc.record({ charge: plan, income: plan })
+
+const entries = fc.array(fc.integer({ min: 1, max: 1_000_000 }), { minLength: 1, maxLength: 3 })
 
 const monthsAhead = fc.array(fc.nat({ max: 3 }), { minLength: 1, maxLength: 3 })
 
@@ -42,7 +44,9 @@ describe('plans beside what is real', () => {
           mixedMoves({ min: 2, max: 12 }),
           plans,
           monthsAhead,
-          async (moves, { charge, income }, ahead) => {
+          entries,
+          entries,
+          async (moves, { charge, income }, ahead, earlier, later) => {
             const books = await reportBooks(planCli('2027-01-08'))
             const { cli } = books
             await cli.run(['rate', 'set', 'USD', '4000'])
@@ -56,7 +60,10 @@ describe('plans beside what is real', () => {
               every: String(every),
               ...(varies && { varies: true as const }),
             })
-            const out = { id: await addPlan(cli, 'Out', flags(charge)), every: charge.every }
+            const out = {
+              id: await addPlan(cli, 'Out', { ...flags(charge), aside: true }),
+              every: charge.every,
+            }
             const into = {
               id: await addPlan(cli, 'In', { ...flags(income), kind: 'income', notice: undefined }),
               every: income.every,
@@ -67,7 +74,14 @@ describe('plans beside what is real', () => {
               const due = month.add({ months: every * ahead[index % ahead.length]! }).toString()
               return { plan: planId, due, movement: id }
             })
+            const putAside = (amounts: number[]) =>
+              setAsideFor(
+                cli,
+                ...amounts.map((amount): [string, string] => [out.id, String(amount)]),
+              )
+            await putAside(earlier)
             const marked = await markPlans(cli, { settle })
+            await putAside(later)
 
             expect(marked.code).toBe(0)
             expect(await printed((argv) => cli.run(argv))).toEqual(before)

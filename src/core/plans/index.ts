@@ -1,6 +1,7 @@
 export { checkEntries, quotaOf, runningSteps } from './asides/asides.ts'
 export type { AsideEntry, AsideStep } from './asides/asides.types.ts'
 export {
+  ASIDE_HELD_MESSAGE,
   DAYS_AHEAD,
   MAX_EVERY,
   MAX_NOTICE,
@@ -26,6 +27,7 @@ export {
   statusOf,
 } from './plans.ts'
 export type {
+  DateRef,
   DateStatus,
   Mark,
   MarkRequest,

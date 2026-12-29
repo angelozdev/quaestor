@@ -29,6 +29,34 @@ describe('runningSteps', () => {
   })
 })
 
+describe('runningSteps with payments', () => {
+  const PLANS = ['w5ns', 'k3ch']
+  const anyStep = fc
+    .record({
+      plan: fc.constantFrom(...PLANS),
+      cents: fc.integer({ min: -100_000, max: 100_000 }),
+      currency: fc.constantFrom('USD', 'COP'),
+      movement: fc.option(fc.constantFrom('m3xq', 'p8rt')),
+    })
+    .map((step): AsideStep => ({
+      ...step,
+      at: '2027-01-08T17:00:00.000Z',
+      kind: step.movement === null ? 'aside' : 'payment',
+    }))
+
+  it('no plan ever holds less than zero', () => {
+    const currencies = new Map(PLANS.map((plan) => [plan, 'USD']))
+
+    fc.assert(
+      fc.property(fc.array(anyStep, { maxLength: 20 }), (steps) => {
+        for (const { balance } of runningSteps(steps, currencies))
+          expect(balance).toBeGreaterThanOrEqual(0)
+      }),
+      { numRuns: 50 },
+    )
+  })
+})
+
 describe('quotaOf', () => {
   it('setting aside what is pending every month leaves exactly nothing missing on its date', () => {
     const expected = fc.integer({ min: 1, max: 1_000_000_000 })

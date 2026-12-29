@@ -29,4 +29,6 @@ export const PLAN_RULE_MESSAGES = {
   asideRefused: 'nothing is set aside for an income',
 } as const
 
+export const ASIDE_HELD_MESSAGE = 'take out what is set aside first'
+
 export const PLAN_KIND_NAMES = { charge: 'a charge', occasion: 'an occasion', income: 'an income' }

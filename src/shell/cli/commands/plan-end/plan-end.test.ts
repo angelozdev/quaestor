@@ -6,6 +6,7 @@ import {
   markPlans,
   planCli,
   recordedCodes,
+  setAsideFor,
 } from '../../../../../tests/support/plans/plans.ts'
 import { notFound } from '../../../../../tests/support/refusals/refusals.ts'
 import { expectWrite } from '../../../../../tests/support/writes/writes.ts'
@@ -70,8 +71,19 @@ describe('quaestor plan end', () => {
     expectWrite(run, false, {
       plan: { ...added, next: null, ended: true },
       dropped: ['2027-01-05', '2027-02-05'],
+      freed: 0,
     })
     expect(await shown(cli, ...WHOLE_RANGE)).toEqual([])
+  })
+
+  it('ending a plan frees what it held', async () => {
+    const cli = planCli(TWO_RENTS_LATE)
+    const rent = await addPlan(cli, 'Rent', { aside: true })
+    await setAsideFor(cli, [rent, '20'])
+
+    const run = await end(cli, rent)
+
+    expect(decode(run.stdout)).toMatchObject({ freed: 20 })
   })
 
   it('an ended plan is only in plan list --all, last, and has no next date', async () => {
@@ -179,6 +191,7 @@ describe('quaestor plan end', () => {
     expectWrite(run, true, {
       plan: { ...added, next: null, ended: true },
       dropped: ['2027-01-05', '2027-02-05'],
+      freed: 0,
     })
     expect(await listed(cli)).toEqual([added])
   })

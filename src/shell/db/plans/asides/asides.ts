@@ -12,12 +12,17 @@ import type { Store } from '../../database/database.types.ts'
 import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { planAsides } from './asides.schema.ts'
 import type { AsideRow, QuotaRow } from './asides.types.ts'
-import { asideSteps, heldByPlan } from './held.ts'
+import { asideRows, loadAsides } from './held.ts'
 
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
   const month = today.slice(0, 7)
   return steps
-    .filter((step) => step.plan === plan && localDay(new Date(step.at)).startsWith(month))
+    .filter(
+      (step) =>
+        step.plan === plan &&
+        step.movement === null &&
+        localDay(new Date(step.at)).startsWith(month),
+    )
     .reduce((sum, step) => sum + step.cents, 0)
 }
 
@@ -40,8 +45,7 @@ function quotaRow(plan: LoadedPlan, held: number, thisMonth: number, today: stri
 }
 
 export function planQuotas(store: Store, today: string): { today: string; plans: QuotaRow[] } {
-  const held = heldByPlan(store)
-  const steps = asideSteps(store)
+  const { steps, held } = loadAsides(store)
   const plans = [...loadPlans(store).values()]
     .filter((plan) => plan.aside && plan.endedAt === null)
     .map((plan) =>
@@ -53,7 +57,7 @@ export function planQuotas(store: Store, today: string): { today: string; plans:
 
 export function setAside(store: Store, entries: AsideEntry[], now: Date): { plans: AsideRow[] } {
   const stored = loadPlans(store)
-  const held = heldByPlan(store)
+  const { held } = loadAsides(store)
   const problems = checkEntries(
     entries,
     new Map(
@@ -69,16 +73,12 @@ export function setAside(store: Store, entries: AsideEntry[], now: Date): { plan
       .insert(planAsides)
       .values({ planId: plan, amount: cents, createdAt: now.toISOString() })
       .run()
-  const after = heldByPlan(store)
-  const rows = [...new Set(entries.map(({ plan }) => plan))].map((plan) => {
-    const { name, currency } = stored.get(plan)!
-    return {
-      plan,
-      name,
-      currency,
-      before: amountOf(held.get(plan) ?? 0),
-      after: amountOf(after.get(plan) ?? 0),
-    }
-  })
-  return { plans: rows.toSorted((a, b) => a.name.localeCompare(b.name)) }
+  const written = new Set(entries.map(({ plan }) => plan))
+  return {
+    plans: asideRows(
+      [...written].map((plan) => stored.get(plan)!),
+      held,
+      loadAsides(store).held,
+    ),
+  }
 }

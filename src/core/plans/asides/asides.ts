@@ -4,14 +4,24 @@ import { missingPlan, problemList } from '../plans.ts'
 import type { PlanProblem } from '../plans.types.ts'
 import type { AsideEntry, AsidePlan, AsideStep, Quota, QuotaAsk } from './asides.types.ts'
 
+function changeOf(step: AsideStep, held: number, uncovered: Map<string, number>): number {
+  if (step.movement === null) return step.cents
+  const left = uncovered.get(step.movement) ?? Math.abs(step.cents)
+  const taken = Math.min(held, left)
+  uncovered.set(step.movement, left - taken)
+  return -taken
+}
+
 export function runningSteps(
   steps: AsideStep[],
   currencies: Map<string, string>,
 ): (AsideStep & { balance: number })[] {
   const held = new Map<string, number>()
+  const uncovered = new Map<string, number>()
   return steps.map((step) => {
-    const taken = step.currency === currencies.get(step.plan) ? step.cents : 0
-    const balance = Math.max((held.get(step.plan) ?? 0) + taken, 0)
+    const before = held.get(step.plan) ?? 0
+    const counts = step.currency === currencies.get(step.plan)
+    const balance = Math.max(before + (counts ? changeOf(step, before, uncovered) : 0), 0)
     held.set(step.plan, balance)
     return { ...step, balance }
   })
