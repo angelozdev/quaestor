@@ -1,6 +1,6 @@
 # What he can afford
 
-Status: written on 2026-12-29, awaiting Angelo's approval.
+Status: approved by Angelo on 2026-12-29, being built.
 
 ## Why
 
@@ -77,9 +77,9 @@ How a purchase is found to be far above, by the usual rule for outliers (Tukey's
 - The purchases are put in order of amount, on a logarithmic scale, because most are small and a few are
   many times larger. The limit is the third quartile plus one and a half times the distance between the
   first and the third.
-- A purchase at the limit or above is left out, and so is a refund of that size.
+- A purchase above the limit is left out, and so is a refund of that size.
 - One that repeats stays, however large: with others of the same category, within 25% of its amount, in at
-  least half of the months. It is probably a payment that has no plan yet.
+  least half of the months, and never fewer than two. It is probably a payment that has no plan yet.
 - What stays is added up, divided by the days of the period and given per month of 365 / 12 days.
 
 The method is a piece of its own that can be replaced (strategy). It takes the purchases and the period and
@@ -112,21 +112,21 @@ everyday:
 leftOut[1]{movement,date,payee,amount,currency}:
   c5ch,2026-06-08,Camera shop,900,USD
 payments[2]{plan,name,dates,total,currency}:
-  r7kd,Rent,3,1800000,COP
   v1nv,Investing,3,300,USD
+  r7kd,Rent,3,1800000,COP
 income[2]{plan,name,every,dates,total,currency}:
-  s9bn,Salary,1,3,1500,USD
   b2qx,Bonus,3,1,1000000,COP
+  s9bn,Salary,1,3,1500,USD
 unseen: []
 accounts[2]{account,name,currency,balance}:
   b7rt,Bank,COP,900000
   d2xm,Dollars,USD,250
 rates[1]{currency,rate,updated}:
   USD,4000,2027-01-04
-months[3]{month,available,left}:
-  2027-01,2273000,-927000
-  2027-02,2526000,-674000
-  2027-03,3707000,507000
+months[3]{day,available,left}:
+  2027-01-31,2273000,-927000
+  2027-02-28,2526000,-674000
+  2027-03-31,3707000,507000
 totals:
   currency: COP
   accounts: 1900000
@@ -215,12 +215,12 @@ How everyday spending is known, chosen by Angelo on 2026-12-29 after trying each
 
 How a payment is not counted twice:
 
-- **Connecting last year's payments to their plans**: proposed. It is exact, also for a plan created later,
+- **Connecting last year's payments to their plans**: chosen by Angelo on 2026-12-29. It is exact, also for a plan created later,
   and what is recorded from now on is already connected.
 - **Subtracting the amount of each plan from the average**: dropped. A new payment, such as a loan, would
   lower everyday spending by the same amount and seem to cost nothing.
-- **A new kind of plan for transfers**: chosen by Angelo on 2026-12-29 to go with the subtraction above, and
-  not needed without it. It would change the database.
+- **A new kind of plan for transfers**: dropped. It was only needed to go with the subtraction above, and it
+  would change the database.
 
 How it is built (Claude's call):
 
