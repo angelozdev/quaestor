@@ -1,6 +1,6 @@
 # Setting money aside
 
-Status: released on 2026-12-28. The month that sets itself aside: approved by Angelo that day, not built yet.
+Status: released on 2026-12-28. The month that sets itself aside: approved by Angelo that day and built, not released yet.
 
 ## Why
 
@@ -149,15 +149,15 @@ moves. Until then he confirmed each month.
 - The first time Claude is opened in this repo in a month, what is `pending` of each plan is set aside, with
   nothing asked. Nothing runs by itself on the first day: opened on the 10th, it is set aside on the 10th.
 - Only the plans he chose with `--aside`.
-- Once a month: a month that already has an entry, of any plan, is left as it is. So what he takes out after is
-  not set aside again, and nothing new is stored (Claude's call).
+- Once a month: a month that already has an entry, of any plan, also one that ended since, is left as it is. So
+  what he takes out after is not set aside again, and nothing new is stored (Claude's call).
 - All or nothing: when it would leave `free` below zero, nothing is set aside, and he is told each time Claude is
   opened until it is settled. Either he says what to set aside, which is that month's, or there is enough again
   and it sets itself aside.
 - With no account chosen there is nothing to compare with, so nothing is set aside (Claude's call).
 - A month with Claude never opened adds nothing, and the quota is divided among the months left.
-- A plan chosen in the middle of a month starts by itself in the next one. When he chooses it, Claude proposes
-  what is `pending` (Claude's call).
+- A plan chosen after the month was set aside starts by itself in the next one. When he chooses it, Claude
+  proposes what is `pending` (Claude's call).
 - Before writing any other entry, Claude sets the month aside: a conversation left open since the month before
   would otherwise make the first entry by hand count as the month (Claude's call).
 

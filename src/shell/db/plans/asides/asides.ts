@@ -20,15 +20,14 @@ function monthOf(day: string): string {
   return day.slice(0, 7)
 }
 
-function entriesOf(steps: AsideStep[], month: string): AsideStep[] {
-  return steps.filter(
-    (step) => step.movement === null && monthOf(localDay(new Date(step.at))) === month,
-  )
+function isIn(month: string, instant: string): boolean {
+  return monthOf(localDay(new Date(instant))) === month
 }
 
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
-  return entriesOf(steps, monthOf(today))
-    .filter((step) => step.plan === plan)
+  return steps
+    .filter((step) => step.plan === plan && step.movement === null)
+    .filter((step) => isIn(monthOf(today), step.at))
     .reduce((sum, step) => sum + step.cents, 0)
 }
 
@@ -137,6 +136,11 @@ export function setAside(store: Store, entries: AsideEntry[], now: Date): AsideC
   }
 }
 
+function hasEntryIn(store: Store, month: string): boolean {
+  const entries = database(store).select({ at: planAsides.createdAt }).from(planAsides).all()
+  return entries.some(({ at }) => isIn(month, at))
+}
+
 function pendingEntries(plans: QuotaRow[]): AsideEntry[] {
   return plans
     .map(({ plan, pending }) => ({ plan, cents: centsOf(String(pending ?? 0)) }))
@@ -167,7 +171,7 @@ export function setMonthAside(store: Store, now: Date): MonthAside {
     plans: [],
     free: null,
   })
-  if (entriesOf(loadAsides(store).steps, month).length > 0) return untouched('already')
+  if (hasEntryIn(store, month)) return untouched('already')
   const entries = pendingEntries(planQuotas(store, today).plans)
   if (entries.length === 0) return untouched('nothing')
   const change = changeIf(store, entries)

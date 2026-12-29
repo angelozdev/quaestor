@@ -1,6 +1,6 @@
 ---
 name: setting-aside
-description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
+description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside or that it is not working. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
 ---
 
 # setting-aside
@@ -36,9 +36,9 @@ quaestor plan history w5ns
 quaestor plan aside --pending
 ```
 
-It sets aside what is `pending` of every plan, once a month: a month that has any entry is left as it is. A hook runs it when Claude is opened in this repo, and its line says what happened. Run it yourself, with no question, before the first other entry of a conversation, which may be open since last month, and when he says "aparta lo de este mes". Then its `outcome`:
+It sets aside what is `pending` of every plan, once a month: a month that has any entry is left as it is. A hook runs it when Claude is opened in this repo, and its line says what happened. Run it yourself, with no question, before every other entry, because a conversation can stay open from one month to the next, and when he says "aparta lo de este mes". Then its `outcome`:
 
-- `done`: tell him what was set aside for each plan, and `free`.
+- `done`: tell him what was set aside for each plan, and `free`. If he had asked for an amount, ask whether he wants it on top of that.
 - `already` or `nothing`: say that the month is done. If he asked to set money aside and `plan quota` shows a `pending` above 0, such as a plan chosen this month, propose it [by hand](#by-hand).
 - `short`: nothing was set aside, because `free` would be `after`, below zero. Show him the plans with what each asks for, and `free`, and ask how much to set aside. What he says is written [by hand](#by-hand) and is the month's. If he wants nothing now, leave it: it is set aside by itself when there is enough.
 - `no_accounts`: choose [the list](#the-list-of-accounts) and run it again.
@@ -89,5 +89,6 @@ Exit 1 means nothing was written; stderr has `error:` with a `code`.
 
 - `refused`, from `aside`, lists every item at fault: `not_found`, `ended`, `not_aside` (not a plan he sets money aside for: `plan edit` with `--aside` first) and `not_enough_aside` (it takes out more than the plan holds). Fix them all, dry run again and show him.
 - `not_found`: no such account or plan code. `archived`, from `pool`: that account cannot be in the list.
+- "El apartado automático no está funcionando", on opening Claude: run `quaestor plan aside --pending` and read its error.
 - `missing_rate` names the `currencies` with no rate. Ask him the COP per unit of each, show `quaestor rate set USD 3912.45 --dry-run`, set it after his yes and run again.
 - Any other code, and exit 2, as in "When a command fails" of the `recurring` skill.

@@ -349,6 +349,22 @@ describe('quaestor plan aside --pending', () => {
     expect(await quotas(cli)).toMatchObject([{ aside: 0 }, { aside: 30 }])
   })
 
+  it('an entry of a plan that is no longer set aside for, or has ended, still counts', async () => {
+    const { cli, insurance, birthday } = await twoPlans('2000000')
+    await setAsideFor(cli, [insurance, '30'], [insurance, '-30'])
+    await cli.run(['plan', 'edit', insurance, '--no-aside'])
+    const undone = await monthAside(cli)
+
+    const other = await twoPlans('2000000')
+    await setAsideFor(other.cli, [other.birthday, '30'])
+    await other.cli.run(['plan', 'end', other.birthday])
+    const ended = await monthAside(other.cli)
+
+    expect(await quotas(cli)).toMatchObject([{ plan: birthday, aside: 0 }])
+    expectWrite(undone, false, untouched('2027-01', 'already'))
+    expectWrite(ended, false, untouched('2027-01', 'already'))
+  })
+
   it('free may reach zero', async () => {
     const { cli } = await twoPlans('1400000')
 
