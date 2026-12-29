@@ -187,7 +187,7 @@ Done once with commands that already exist, each write after a dry run Angelo ap
   added up to. It asks whether he has one in mind, and proposes to note it as a plan that happens once, which
   the figure then subtracts (Claude's call).
 - When less is left than one month of everyday spending, Claude says that it is tight (Claude's call).
-- When it does not fit, Claude looks for the first month in which it does, and says how many months he would
+- When it does not fit, Claude looks for the first month from which it does and never stops fitting, and says how many months he would
   have to stop investing, as a fact and not as advice (Claude's call).
 - When it fits and he wants it, Claude proposes a plan that happens once with money set aside.
 - The rate follows the rule of `plan available`: older than 7 days, Claude looks up the official one.

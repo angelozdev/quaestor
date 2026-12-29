@@ -543,8 +543,15 @@ describe('quaestor plan ahead with a price', () => {
 describe('quaestor plan ahead pausing a plan', () => {
   const pausing = (cli: LedgerCli, plan: string, price: string, currency = 'USD') =>
     cli.run([
-      ...['plan', 'ahead', '2027-03-31', '--pausing', plan],
-      ...['--price', price, '--currency', currency],
+      'plan',
+      'ahead',
+      '2027-03-31',
+      '--pausing',
+      plan,
+      '--price',
+      price,
+      '--currency',
+      currency,
     ])
 
   it('it says how many of its dates have to be skipped to pay the price', async () => {
@@ -581,8 +588,15 @@ describe('quaestor plan ahead pausing a plan', () => {
     const rent = await addPlan(cli, 'Rent', RENT)
 
     const { stdout } = await on('2027-01-20').run([
-      ...['plan', 'ahead', '2027-01-31', '--pausing', rent],
-      ...['--price', '500000', '--currency', 'COP'],
+      'plan',
+      'ahead',
+      '2027-01-31',
+      '--pausing',
+      rent,
+      '--price',
+      '500000',
+      '--currency',
+      'COP',
     ])
 
     expect(decode(stdout)).toMatchObject({ pause: { dates: 1, needed: 1, left: 200000 } })
