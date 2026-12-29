@@ -58,6 +58,15 @@ export function checkEntries(entries: AsideEntry[], plans: Map<string, AsidePlan
   })
 }
 
+export function coverInOrder(owed: number[], held: number): number[] {
+  let rest = held
+  return owed.map((cents) => {
+    const covered = Math.min(cents, rest)
+    rest -= covered
+    return covered
+  })
+}
+
 function monthOf(date: string) {
   return Temporal.PlainDate.from(date).toPlainYearMonth()
 }

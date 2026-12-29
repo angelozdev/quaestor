@@ -1,5 +1,7 @@
 import { decode, encode } from '@toon-format/toon'
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { amountTextOf } from '../../../../../tests/support/arbitraries/arbitraries.ts'
 import { addAccount } from '../../../../../tests/support/books/books.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import {
@@ -9,9 +11,12 @@ import {
   planCli,
   poolOf,
   ratedPlanCli,
+  setAsideFor,
 } from '../../../../../tests/support/plans/plans.ts'
 
 const TODAY = '2027-01-08'
+
+const FIFTY_PAYMENTS_TIMEOUT_MS = 30_000
 
 const RENT = { amount: '600000', currency: 'COP', next: '2027-01-15' } as const
 
@@ -222,4 +227,215 @@ describe('quaestor plan available', () => {
     expect(withIncome.income).toHaveLength(1)
     expect(run).toEqual({ code: 1, stdout: '', stderr: `env: test\n${encode({ error })}\n` })
   })
+})
+
+const TAX = { ...RENT, amount: '300000', every: '12', next: '2027-01-28', aside: true } as const
+
+const CHRISTMAS = {
+  kind: 'occasion',
+  amount: '120',
+  every: '12',
+  next: '2027-01-24',
+  aside: true,
+} as const
+
+const TRIP = { ...CHRISTMAS, amount: '100', every: undefined, once: true } as const
+
+describe('quaestor plan available with money set aside', () => {
+  it('of a payment with money set aside only what is missing is subtracted', async () => {
+    const { cli, bank } = await banked('900000')
+    const dollars = await addAccount(cli, 'Dollars', 'USD', '250')
+    await poolOf(cli, bank, dollars)
+    const phone = await addPlan(cli, 'Phone', { amount: '10' })
+    const rent = await addPlan(cli, 'Rent', RENT)
+    const tax = await addPlan(cli, 'Car tax', TAX)
+    const salary = await addPlan(cli, 'Salary', SALARY)
+    const camera = await addPlan(cli, 'Camera', { ...TRIP, amount: '300', next: '2027-03-20' })
+    const insurance = await addPlan(cli, 'Car insurance', {
+      ...TAX,
+      amount: '1200000',
+      next: '2027-06-10',
+    })
+    await setAsideFor(cli, [camera, '100'], [insurance, '200000'], [tax, '250000'])
+
+    const run = await cli.run(['plan', 'available'])
+
+    const expected = {
+      today: TODAY,
+      until: '2027-01-31',
+      payments: [
+        {
+          plan: phone,
+          name: 'Phone',
+          due: '2027-01-05',
+          status: 'overdue',
+          expected: 10,
+          currency: 'USD',
+          paid: 0,
+          aside: 0,
+          left: 10,
+        },
+        {
+          plan: rent,
+          name: 'Rent',
+          due: '2027-01-15',
+          status: 'pending',
+          expected: 600000,
+          currency: 'COP',
+          paid: 0,
+          aside: 0,
+          left: 600000,
+        },
+        {
+          plan: tax,
+          name: 'Car tax',
+          due: '2027-01-28',
+          status: 'pending',
+          expected: 300000,
+          currency: 'COP',
+          paid: 0,
+          aside: 250000,
+          left: 50000,
+        },
+      ],
+      income: [
+        {
+          plan: salary,
+          name: 'Salary',
+          due: '2027-01-31',
+          status: 'pending',
+          expected: 1200,
+          currency: 'USD',
+        },
+      ],
+      accounts: [
+        { account: bank, name: 'Bank', currency: 'COP', balance: 900000 },
+        { account: dollars, name: 'Dollars', currency: 'USD', balance: 250 },
+      ],
+      rates: [{ currency: 'USD', rate: 4000, updated: TODAY }],
+      totals: {
+        currency: 'COP',
+        accounts: 1900000,
+        aside: 850000,
+        free: 1050000,
+        payments: 690000,
+        available: 360000,
+      },
+    }
+    expect(run).toEqual({ code: 0, stdout: `${encode(expected)}\n`, stderr: 'env: test\n' })
+  })
+
+  it('a payment covered whole subtracts nothing more', async () => {
+    const { cli } = await banked()
+    const tax = await addPlan(cli, 'Car tax', TAX)
+    await setAsideFor(cli, [tax, '350000'])
+
+    expect(await available(cli)).toMatchObject({
+      payments: [{ expected: 300000, aside: 300000, left: 0 }],
+      totals: { aside: 350000, payments: 0, available: 650000 },
+    })
+  })
+
+  it('what a plan holds covers its dates in order', async () => {
+    const { cli, on } = await banked('2000000')
+    const rent = await addPlan(cli, 'Rent', { ...RENT, aside: true })
+    await setAsideFor(cli, [rent, '700000'])
+
+    const { payments, totals } = await available(on('2027-02-10'))
+
+    expect(payments).toMatchObject([
+      { due: '2027-01-15', aside: 600000, left: 0 },
+      { due: '2027-02-15', aside: 100000, left: 500000 },
+    ])
+    expect(totals).toMatchObject({ aside: 700000, payments: 500000, available: 800000 })
+  })
+
+  it('an occasion bought in parts still subtracts the rest until its day', async () => {
+    const { books, cli, on, buy } = await buying(TODAY)
+    await poolOf(cli, books.wallet, books.bank)
+    const christmas = await addPlan(cli, 'Christmas', CHRISTMAS)
+    await setAsideFor(cli, [christmas, '90'])
+    await buy('2027-01-09', christmas, '2027-01-24', '20')
+
+    const before = await available(on('2027-01-24'))
+    const after = await available(on('2027-01-25'))
+
+    expect(before).toMatchObject({
+      payments: [{ status: 'done', expected: 120, paid: 20, aside: 70, left: 30 }],
+      totals: { accounts: 1402000, aside: 280000, payments: 120000, available: 1002000 },
+    })
+    expect(after).toMatchObject({ payments: [], totals: { payments: 0, available: 1122000 } })
+  })
+
+  it('an occasion bought in parts with nothing to set aside is done', async () => {
+    const { cli, buy } = await buying(TODAY)
+    const christmas = await addPlan(cli, 'Christmas', { ...CHRISTMAS, aside: undefined })
+
+    await buy(TODAY, christmas, '2027-01-24', '20')
+
+    expect((await available(cli)).payments).toEqual([])
+  })
+
+  it('a purchase that happens once is subtracted after its day until it ends', async () => {
+    const { cli, on } = await banked()
+    const trip = await addPlan(cli, 'Trip', TRIP)
+    await setAsideFor(cli, [trip, '40'])
+
+    const passed = await available(on('2027-02-10'))
+    await on('2027-02-10').run(['plan', 'end', trip])
+    const ended = await available(on('2027-02-10'))
+
+    expect(passed).toMatchObject({
+      payments: [{ due: '2027-01-24', status: 'passed', paid: 0, aside: 40, left: 60 }],
+      totals: { aside: 160000, payments: 240000, available: 600000 },
+    })
+    expect(ended).toMatchObject({ payments: [], totals: { aside: 0, available: 1000000 } })
+  })
+
+  it('one bought whole and not ended subtracts nothing', async () => {
+    const { cli, buy } = await buying(TODAY)
+    const trip = await addPlan(cli, 'Trip', TRIP)
+
+    await buy(TODAY, trip, '2027-01-24', '100')
+
+    expect((await available(cli)).payments).toEqual([])
+  })
+
+  it('a payment in another currency than the plan counts as nothing paid', async () => {
+    const { books, cli, buy } = await buying(TODAY)
+    const trip = await addPlan(cli, 'Trip', TRIP)
+
+    await buy(TODAY, trip, '2027-01-24', '40000', { account: books.bank, currency: 'COP' })
+
+    expect((await available(cli)).payments).toMatchObject([{ paid: 0, aside: 0, left: 100 }])
+  })
+
+  it(
+    'paying exactly what was expected leaves available the same, whatever is set aside',
+    async () => {
+      const cents = fc.integer({ min: 1, max: 20_000 })
+      const held = fc.integer({ min: 0, max: 20_000 })
+      const kinds = fc.constantFrom(TRIP, CHRISTMAS, {
+        aside: true,
+        next: '2027-01-24',
+      } as const)
+      await fc.assert(
+        fc.asyncProperty(cents, held, kinds, async (cost, put, kind) => {
+          const { books, cli, buy } = await buying(TODAY)
+          await poolOf(cli, books.wallet, books.bank)
+          const plan = await addPlan(cli, 'Plan', { ...kind, amount: amountTextOf(cost) })
+          if (put > 0) await setAsideFor(cli, [plan, amountTextOf(put)])
+          const before = await available(cli)
+
+          await buy(TODAY, plan, '2027-01-24', amountTextOf(cost))
+
+          const after = await available(cli)
+          expect(before.totals.available).toBe(1482000 - Math.max(cost, put) * 40)
+          expect(after.totals.available).toBe(before.totals.available)
+        }),
+        { numRuns: 50 },
+      )
+    },
+    FIFTY_PAYMENTS_TIMEOUT_MS,
+  )
 })

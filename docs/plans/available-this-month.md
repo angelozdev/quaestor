@@ -21,7 +21,7 @@ migration. Built by Claude in the main session, test-first, one commit per slice
   the command: the last day of the month is in and the next month is not; every overdue one is in; a date done,
   skipped or passed is not; automatic and varying ones are; a card that owes lowers it; it can be negative; income
   is listed and not counted, and needs no rate; no account chosen; a currency with no rate; the day of the rate.
-- [ ] **2. Money set aside and payments in parts.** What a plan holds covers its dates in order, and what `plan quota`
+- [x] **2. Money set aside and payments in parts.** What a plan holds covers its dates in order, and what `plan quota`
   still asks for is subtracted. Tests: the example of the spec, to the letter; a payment covered whole; two dates of
   one plan; an occasion paid in part, with and without `aside`; a purchase whose day went by; a payment in another
   currency; and, for any amount, set aside or not, paying exactly what was expected changes nothing.

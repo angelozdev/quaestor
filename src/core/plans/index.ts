@@ -1,4 +1,4 @@
-export { checkEntries, quotaOf, runningSteps } from './asides/asides.ts'
+export { checkEntries, coverInOrder, quotaOf, runningSteps } from './asides/asides.ts'
 export type { AsideEntry, AsideStep } from './asides/asides.types.ts'
 export {
   ASIDE_HELD_MESSAGE,

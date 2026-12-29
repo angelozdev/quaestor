@@ -33,7 +33,7 @@ function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
 
 const NO_QUOTA = { missing: null, months: null, quota: null, pending: null }
 
-function paidOn({ dates, currency }: LoadedPlan, due: string): number {
+export function paidOn({ dates, currency }: LoadedPlan, due: string): number {
   const payments = dates.marks.find((mark) => mark.due === due)?.payments ?? []
   return payments
     .filter((payment) => payment.currency === currency)
