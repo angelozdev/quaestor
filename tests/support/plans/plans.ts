@@ -53,6 +53,26 @@ export async function setAsideFor(cli: LedgerCli, ...entries: AsideEntry[]): Pro
   if (code !== 0) throw new Error(`plan aside exited ${code}: ${stderr}`)
 }
 
+export async function setUsdRate(cli: LedgerCli): Promise<void> {
+  const { code, stderr } = await cli.run(['rate', 'set', 'USD', '4000'])
+  if (code !== 0) throw new Error(`rate set exited ${code}: ${stderr}`)
+}
+
+export async function ratedPlanCli(day: string): Promise<LedgerCli> {
+  const cli = planCli(day)
+  await setUsdRate(cli)
+  return cli
+}
+
+export function pool(cli: LedgerCli, accounts: string[], ...flags: string[]) {
+  return cli.run(['plan', 'pool', ...accounts, ...flags])
+}
+
+export async function poolOf(cli: LedgerCli, ...accounts: string[]): Promise<void> {
+  const { code, stderr } = await pool(cli, accounts)
+  if (code !== 0) throw new Error(`plan pool exited ${code}: ${stderr}`)
+}
+
 export async function addPlan(cli: LedgerCli, name?: string, flags?: Flags): Promise<string> {
   const { code, stdout, stderr } = await cli.run(planArgv(name, flags))
   if (code !== 0) throw new Error(`plan add exited ${code}: ${stderr}`)

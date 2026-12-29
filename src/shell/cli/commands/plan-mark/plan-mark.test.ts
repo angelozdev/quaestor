@@ -8,6 +8,7 @@ import {
   planCli,
   recordedCodes,
   setAsideFor,
+  setUsdRate,
 } from '../../../../../tests/support/plans/plans.ts'
 import {
   invalidInput,
@@ -37,6 +38,7 @@ type Marked = {
 async function marking(today = TODAY) {
   const books = await openBooks(planCli(today))
   const { cli } = books
+  await setUsdRate(cli)
   const pay = async (extra: Json = {}) => {
     const [code] = await recordedCodes(cli, spend(books, { date: TODAY, amount: '-500', ...extra }))
     return code!

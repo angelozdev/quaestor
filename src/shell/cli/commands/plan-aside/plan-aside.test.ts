@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   addPlan,
   planCli,
+  poolOf,
+  ratedPlanCli,
   setAside,
   setAsideFor,
 } from '../../../../../tests/support/plans/plans.ts'
+import { addAccount } from '../../../../../tests/support/books/books.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import { invalidInput, refused } from '../../../../../tests/support/refusals/refusals.ts'
@@ -24,7 +27,7 @@ const BIRTHDAY = {
 } as const
 
 async function insured(today = TODAY) {
-  const cli = planCli(today)
+  const cli = await ratedPlanCli(today)
   const insurance = await addPlan(cli, 'Car insurance', INSURANCE)
   return { cli, insurance }
 }
@@ -44,7 +47,7 @@ describe('quaestor plan aside', () => {
 
     const run = await setAside(cli, [[insurance, '200']])
 
-    expectWrite(run, false, { plans: [row(insurance, 'Car insurance', 0, 200)] })
+    expectWrite(run, false, { plans: [row(insurance, 'Car insurance', 0, 200)], free: null })
     expect(await quotas(cli)).toMatchObject([{ aside: 200, missing: 1000, quota: 200, pending: 0 }])
   })
 
@@ -71,7 +74,7 @@ describe('quaestor plan aside', () => {
 
     const run = await setAside(cli, [[insurance, '-50']])
 
-    expectWrite(run, false, { plans: [row(insurance, 'Car insurance', 200, 150)] })
+    expectWrite(run, false, { plans: [row(insurance, 'Car insurance', 200, 150)], free: null })
     expect(await quotas(cli)).toMatchObject([{ aside: 150, pending: 50 }])
   })
 
@@ -87,6 +90,7 @@ describe('quaestor plan aside', () => {
 
     expectWrite(run, false, {
       plans: [row(camera, 'Camera', 0, 50), row(insurance, 'Car insurance', 200, 150)],
+      free: null,
     })
   })
 
@@ -95,7 +99,7 @@ describe('quaestor plan aside', () => {
 
     const run = await setAside(cli, [[insurance, '200']], '--dry-run')
 
-    expectWrite(run, true, { plans: [row(insurance, 'Car insurance', 0, 200)] })
+    expectWrite(run, true, { plans: [row(insurance, 'Car insurance', 0, 200)], free: null })
     expect(await quotas(cli)).toMatchObject([{ aside: 0 }])
   })
 
@@ -155,7 +159,7 @@ describe('quaestor plan aside', () => {
         message: `plan ${insurance} holds 40 USD: 60 cannot be taken out`,
       }),
     )
-    expectWrite(covered, false, { plans: [row(insurance, 'Car insurance', 100, 30)] })
+    expectWrite(covered, false, { plans: [row(insurance, 'Car insurance', 100, 30)], free: null })
   })
 
   it('aside is not undone while something is held', async () => {
@@ -200,13 +204,48 @@ describe('quaestor plan aside', () => {
   })
 
   it('a birthday that went by keeps what was set aside', async () => {
-    const cli = planCli(TODAY)
+    const cli = await ratedPlanCli(TODAY)
     const birthday = await addPlan(cli, 'Birthday', BIRTHDAY)
     await setAsideFor(cli, [birthday, '100'])
 
     const after = planCli('2027-02-20', cli.dataDir)
 
     expect(await quotas(after)).toMatchObject([{ due: '2028-02-10', aside: 100, missing: 200 }])
+  })
+
+  it('free is shown before and after', async () => {
+    const { cli, insurance } = await insured()
+    const camera = await addPlan(cli, 'Camera', BIRTHDAY)
+    await setAsideFor(cli, [insurance, '200'])
+    const bank = await addAccount(cli, 'Bank', 'COP', '820000')
+    await poolOf(cli, bank)
+
+    const run = await setAside(
+      cli,
+      [
+        [camera, '100'],
+        [insurance, '-50'],
+      ],
+      '--dry-run',
+    )
+
+    expectWrite(run, true, {
+      plans: [row(camera, 'Camera', 0, 100), row(insurance, 'Car insurance', 200, 150)],
+      free: { currency: 'COP', before: 20000, after: -180000 },
+    })
+  })
+
+  it('plan aside without a rate it needs is refused and writes nothing', async () => {
+    const { cli, insurance } = await insured()
+    await poolOf(cli, await addAccount(cli, 'Euros', 'EUR', '5'))
+
+    const run = await setAside(cli, [[insurance, '200']])
+
+    const message = 'no rate for EUR; set one with quaestor rate set'
+    const error = { code: 'missing_rate', currencies: ['EUR'], message }
+    expect(run).toEqual({ code: 1, stdout: '', stderr: `env: test\n${encode({ error })}\n` })
+    await cli.run(['rate', 'set', 'EUR', '4500'])
+    expect(await quotas(cli)).toMatchObject([{ aside: 0 }])
   })
 
   it.for([

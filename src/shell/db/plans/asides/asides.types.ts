@@ -10,6 +10,8 @@ export type AsideRow = {
   after: number
 }
 
+export type FreeChange = { currency: 'COP'; before: number; after: number }
+
 export type QuotaRow = {
   plan: string
   name: string

@@ -1,4 +1,4 @@
-import { RefusedWriteError, amountOf } from '#core/ledger'
+import { LOCAL_CURRENCY, RefusedWriteError, amountOf } from '#core/ledger'
 import {
   checkEntries,
   localDay,
@@ -10,8 +10,10 @@ import {
 import { database } from '../../database/database.ts'
 import type { Store } from '../../database/database.types.ts'
 import { loadPlans, type LoadedPlan } from '../plans.ts'
+import { comparison, freeMoney } from '../pool/pool.ts'
+import type { Comparison } from '../pool/pool.types.ts'
 import { planAsides } from './asides.schema.ts'
-import type { AsideRow, QuotaRow } from './asides.types.ts'
+import type { AsideRow, FreeChange, QuotaRow } from './asides.types.ts'
 import { asideRows, loadAsides } from './held.ts'
 
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
@@ -44,7 +46,10 @@ function quotaRow(plan: LoadedPlan, held: number, thisMonth: number, today: stri
   }
 }
 
-export function planQuotas(store: Store, today: string): { today: string; plans: QuotaRow[] } {
+export function planQuotas(
+  store: Store,
+  today: string,
+): { today: string; plans: QuotaRow[] } & Comparison {
   const { steps, held } = loadAsides(store)
   const plans = [...loadPlans(store).values()]
     .filter((plan) => plan.aside && plan.endedAt === null)
@@ -52,10 +57,18 @@ export function planQuotas(store: Store, today: string): { today: string; plans:
       quotaRow(plan, held.get(plan.id) ?? 0, putThisMonth(steps, plan.id, today), today),
     )
     .toSorted((a, b) => String(a.due).localeCompare(String(b.due)))
-  return { today, plans }
+  return { today, plans, ...comparison(store) }
 }
 
-export function setAside(store: Store, entries: AsideEntry[], now: Date): { plans: AsideRow[] } {
+function freeChange(before: number | null, after: number | null): FreeChange | null {
+  return before === null || after === null ? null : { currency: LOCAL_CURRENCY, before, after }
+}
+
+export function setAside(
+  store: Store,
+  entries: AsideEntry[],
+  now: Date,
+): { plans: AsideRow[]; free: FreeChange | null } {
   const stored = loadPlans(store)
   const { held } = loadAsides(store)
   const problems = checkEntries(
@@ -68,6 +81,7 @@ export function setAside(store: Store, entries: AsideEntry[], now: Date): { plan
     ),
   )
   if (problems.length > 0) throw new RefusedWriteError(problems)
+  const free = freeMoney(store)
   for (const { plan, cents } of entries)
     database(store)
       .insert(planAsides)
@@ -80,5 +94,6 @@ export function setAside(store: Store, entries: AsideEntry[], now: Date): { plan
       held,
       loadAsides(store).held,
     ),
+    free: freeChange(free, freeMoney(store)),
   }
 }

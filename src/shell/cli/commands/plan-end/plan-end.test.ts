@@ -7,6 +7,7 @@ import {
   planCli,
   recordedCodes,
   setAsideFor,
+  setUsdRate,
 } from '../../../../../tests/support/plans/plans.ts'
 import { notFound } from '../../../../../tests/support/refusals/refusals.ts'
 import { expectWrite } from '../../../../../tests/support/writes/writes.ts'
@@ -59,6 +60,7 @@ async function paidRent(today = TWO_RENTS_LATE) {
 async function sharedPayment() {
   const books = await openBooks(planCli(TWO_RENTS_LATE))
   const { cli } = books
+  await setUsdRate(cli)
   const ending = await addPlan(cli, 'Camera', { aside: true })
   const staying = await addPlan(cli, 'Christmas', { aside: true })
   await setAsideFor(cli, [ending, '80'], [staying, '80'])
