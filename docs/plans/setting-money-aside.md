@@ -310,7 +310,7 @@ Input refusals, exit 1, `invalid_input`:
   before it in the same write`; `aside is not undone while something is held`; one per input refusal; and the first
   three of Review Focus: `an entry late on the last day is of that month` (clock `new Date(2027, 0, 31, 23, 30)`),
   `a lower expected amount leaves nothing missing`, `a birthday that went by keeps what was set aside`.
-- [ ] **Step 2: Write the failing property test** in `plan-aside.test.ts`, `numRuns: 50`: `setting aside what is pending
+- [ ] **Step 2: Write the failing property test** in `asides.test.ts`, `numRuns: 50`: `setting aside what is pending
   every month leaves exactly nothing missing on its date`, for any amount and any 1 to 24 months ahead, on the core
   functions.
 - [ ] **Step 3: Run** `pnpm vitest run src/shell/cli/commands/plan-aside`: they fail with `unknown_command`.
@@ -338,8 +338,8 @@ Input refusals, exit 1, `invalid_input`:
   `reopening gives back what a payment took`; `deleting a payment gives back what it took, beside what was set aside
   since`; `a plan without aside is not in asides`. In `plan-end.test.ts`: `ending a plan frees what it held`.
 - [ ] **Step 2: Extend the property test** `no plan or mark changes what is real`: the plan `Out` has `aside`, and any
-  entries are written before and after the marks. Add `no plan ever holds less than zero`, on `runningSteps` with any
-  entries and payments, `numRuns: 50`.
+  entries are written before and after the marks. Add to `asides.test.ts` `no plan ever holds less than zero`, on
+  `runningSteps` with any entries and payments, `numRuns: 50`.
 - [ ] **Step 3: Run** them: they fail. **Step 4: Implement**; `pnpm check`: green. **Commit** `feat(plans): a payment
   takes what was set aside for it`
 
@@ -383,10 +383,10 @@ Input refusals, exit 1, `invalid_input`:
 **Interfaces:**
 - `every` is `number | null` in `Schedule`, `PlanDraft` and `PlanRow`; `null` is a plan whose only date is `first`.
   `datesBetween` gives that one date, and `nextScheduled` is `null` when it is not open.
-- `QuotaAsk` gains `paid: number`, 0 for a plan that repeats; `missing` = `expected - paid - held`, at least 0, and the
-  cap of `quota` is `expected - paid`, at least 0. For a plan that happens once, `due` is its date also when it is done
-  or went by, and `paid` adds up the payments on it in the plan's currency. Skipped, it is `due: null` and so are
-  `missing`, `months`, `quota` and `pending`.
+- `quotaOf` does not change. For a plan that happens once, the caller gives it as `expected` the plan's amount less the
+  payments on its date in the plan's currency, at least 0, and as `due` its date, also when it is done or went by; the
+  row still prints the whole expected amount. Skipped, it is `due: null` and so are `missing`, `months`, `quota` and
+  `pending`.
 - `updatePlan` on a plan that happens once: a new `first` moves the `due` of its marks in the same transaction, and
   neither `overdue_dates` nor the rule of the last mark applies; skipped, it is `SkippedDateError(plan, last)`, code
   `marked_dates`; `every` is `InvalidPlanError`.
