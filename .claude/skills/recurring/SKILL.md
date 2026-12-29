@@ -19,7 +19,7 @@ A plan is a charge, an occasion (a birthday, a Christmas present) or an income. 
 - One question per message. Wait for the answer before the next.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`.
 - An expected amount changes only with his yes.
-- The only totals of several plans you give are those `quaestor plan quota` and `quaestor plan available` print; never add amounts yourself. What he has left after this month's payments is `plan available` (`setting-aside`).
+- The only totals of several plans you give are those `quaestor plan quota`, `quaestor plan available` and `quaestor plan ahead` print; never add amounts yourself. What he has left after this month's payments and whether he can afford something are answered by `setting-aside`.
 
 ## What is coming
 
@@ -51,6 +51,7 @@ quaestor plan add Camera --kind occasion --amount 300 --currency USD --once --ne
 - A plan takes exactly one of `--every` and `--once`, and never changes from one to the other: create a new plan instead.
 - `--once` is for what happens once, such as a camera (an `occasion`, when nobody charges for it). It always has a date, even an approximate one, which can move at any time, also when overdue or partly paid; a skipped one is reopened first. It takes no `--month-end` and prints `every: null`.
 - `--aside` sets money aside for a charge or an occasion, month by month (`setting-aside`). Ask whether he wants it when a new plan is not monthly; never propose it for a monthly one. Each month sets itself aside from the next one on: when he chooses a plan, propose its `pending` of this month (`setting-aside`).
+- Money he moves every month to another account of his, such as investing, is a charge too: settle it with the movement of the transfer that takes the money out.
 - A present is one plan per person, such as "Christmas: Lucía", or one plan for everybody if Angelo prefers it.
 
 ## Changing and ending

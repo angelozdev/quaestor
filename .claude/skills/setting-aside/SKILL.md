@@ -1,6 +1,6 @@
 ---
 name: setting-aside
-description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much he has available this month, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo disponible", "cuánto tengo libre", "cuánto puedo gastar", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside or that it is not working. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
+description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside, how much he has available this month or whether he can afford something, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo disponible", "cuánto tengo libre", "cuánto puedo gastar", "me alcanza para un viaje en julio", "cómo voy a estar en junio", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside or that it is not working. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
 ---
 
 # setting-aside
@@ -15,7 +15,7 @@ As in "How to call quaestor" of the `recurring` skill: the installed `quaestor`,
 
 - One question per message. Wait for the answer before the next.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`; if he changes anything, dry run again. `plan aside --pending` is the only exception: he decided that each month sets itself aside.
-- The only totals of several plans you give are those `plan quota` and `plan available` print.
+- The only totals of several plans you give are those `plan quota`, `plan available` and `plan ahead` print.
 - `free` is what is left of the chosen accounts after what is set aside. It is not what he can spend, because the bills to come are not taken out of it: use it only to talk about setting money aside, and answer "cuánto tengo libre" with [what is available](#what-is-available).
 - A negative `free` means more is set aside than there is. Nothing refuses it: when it is negative before or after a write, tell him and ask what to lower.
 
@@ -49,6 +49,28 @@ The first sets the month aside when it was not yet, as in [This month](#this-mon
 - Groceries and everyday spending come out of what is available. Say so when he plans to spend most of it.
 - Below zero, there is not enough for what is still to pay. Tell him, and ask what to lower.
 - Name the rate and its day: "a 3.900, tasa del 4 de enero". It does not follow the market. When `updated` is more than 7 days ago, answer first, then look up the official rate on the web (the TRM for USD), searching only for the rate and never with his figures. Give both, show `quaestor rate set USD 3912.45 --dry-run`, and say that the COP totals of past months in his reports change with it. Set it after his yes and run the command again.
+
+## What he can afford
+
+For something he would buy today, compare it with [what is available](#what-is-available). For a later day, ask for the price and the day if he did not say them, one at a time, and then:
+
+```sh
+quaestor plan aside --pending
+quaestor plan ahead 2027-07-15 --price 1200 --currency USD
+```
+
+It gives what `plan available` will say that day if every plan happens as expected and he keeps spending as he does. The day goes up to 24 months ahead. Without a price it answers "cómo voy a estar en junio", and also whether something that is already a plan still fits: its payment is already subtracted, so never give its price again.
+
+- It is an estimate, and you say so every time: "te alcanzaría, y te sobrarían unos…". Round what you say.
+- `totals.left` is the answer. Below zero, it is what is missing. When it is above zero but less than `everyday.monthly`, say that it is tight.
+- `totals.notMonthly` is the income that does not come every month, such as a bonus. When it is more than `left`, the purchase depends on it: name it and say so.
+- Say the `everyday.monthly` it used, what an ordinary month costs outside his plans, and from when it counts if `from` is less than a year ago. With less than three months, say that it is a weak figure.
+- `leftOut` lists the purchases far above his usual ones that are not in that month, and `everyday.leftOut` what they add up to. Always say that the answer counts no large purchase without a plan and what those of the last year added up to, naming any that will not come again, such as the last payment of a loan. Ask whether he has one in mind, and propose to add it as a plan that happens once (`recurring`): the answer then subtracts it. If he says that one in the list is ordinary, tell him that the figure is too high by it.
+- `unseen` is income that was due and has not been seen: it is not counted. Say "no lo veo", and record it if it arrived.
+- A payment made and not marked is subtracted twice. If `payments` looks too high, look at `quaestor plan due` for overdue dates first.
+- When it does not fit, read `months` for the first day whose `left` is not below zero, and run it again with a later day if there is none. Then say how long he would have to stop investing, as a fact and not as advice: the same command with `--pausing` and the code of the investing plan. `pause.needed` is how many of its `dates` he would skip, and `null` means that skipping all is not enough.
+- When it fits and he wants it, propose a plan that happens once with money set aside (`recurring`).
+- Name the rate and its day, and check its age, as in [What is available](#what-is-available).
 
 ## This month
 

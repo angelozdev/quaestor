@@ -33,7 +33,7 @@ the branch `affordability`; one reviewer reads the whole branch at the end.
   letter; below zero; one flag without the other.
 - [x] **4. Pausing a plan.** `--pausing` gives how many dates have to be skipped. Tests: the example of the spec; none
   needed; not enough; the plans it refuses; without a price.
-- [ ] **5. The skill.** `setting-aside` answers whether he can afford something.
+- [x] **5. The skill.** `setting-aside` answers whether he can afford something.
 - [ ] **6. Check on a copy of the real data,** the review, and the hand-over. An exception: it delivers no behaviour.
   With Angelo's approval of each dry run, last year's payments are connected and investing becomes a plan.
 
