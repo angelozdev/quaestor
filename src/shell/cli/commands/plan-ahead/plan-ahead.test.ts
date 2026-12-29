@@ -7,6 +7,8 @@ import {
   addCategory,
   openBooks,
   spend,
+  transfer,
+  write,
 } from '../../../../../tests/support/books/books.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import {
@@ -242,6 +244,179 @@ describe('quaestor plan ahead', () => {
     const { cli } = await banked()
 
     expect((await ahead(cli, '2029-01-08')).months).toHaveLength(25)
+  })
+})
+
+type Everyday = {
+  everyday: { from: string; to: string; monthly: number; leftOut: number }
+  leftOut: Row[]
+}
+
+const YEAR_AGO = '2026-01-09'
+
+function monthly(count: number, first = YEAR_AGO): string[] {
+  return Array.from({ length: count }, (_, months) =>
+    Temporal.PlainDate.from(first).add({ months }).toString(),
+  )
+}
+
+async function spent() {
+  const books = await openBooks(planCli(TODAY))
+  const { cli } = books
+  await setUsdRate(cli)
+  await poolOf(cli, books.bank)
+  const pay = (dates: string[], amount: string, extra = {}) =>
+    recordedCodes(
+      cli,
+      ...dates.map((date) =>
+        spend(books, { account: books.bank, currency: 'COP', date, amount, ...extra }),
+      ),
+    )
+  const everyday = async (day = TODAY) => (await ahead(cli, day)) as unknown as Ahead & Everyday
+  return { books, cli, pay, everyday }
+}
+
+describe('quaestor plan ahead with everyday spending', () => {
+  it('what he spends in a normal month is subtracted for each day after today', async () => {
+    const { pay, everyday } = await spent()
+    await pay(monthly(12), '-730000')
+
+    const { everyday: found, leftOut, months, totals } = await everyday('2027-02-10')
+
+    expect(found).toEqual({ from: YEAR_AGO, to: TODAY, monthly: 730000, leftOut: 0 })
+    expect(leftOut).toEqual([])
+    expect(totals).toMatchObject({
+      accounts: -7760000,
+      everyday: 33 * 24000,
+      available: -7760000 - 33 * 24000,
+    })
+    expect(months).toMatchObject([{ available: -7760000 - 23 * 24000 }, {}])
+  })
+
+  it('a purchase connected to a plan is not in it', async () => {
+    const { cli, pay, everyday } = await spent()
+    await pay(monthly(12), '-730000')
+    const rent = await addPlan(cli, 'Rent', { ...RENT, next: '2026-12-15' })
+    const [movement] = await pay(['2026-12-15'], '-600000')
+
+    const before = await everyday()
+    await markPlans(cli, { settle: [{ plan: rent, due: '2026-12-15', movement }] })
+    const after = await everyday()
+
+    expect(before.everyday.monthly).toBe(780000)
+    expect(after.everyday.monthly).toBe(730000)
+  })
+
+  it('income, transfers and what is outside the totals are not in it', async () => {
+    const { books, cli, pay, everyday } = await spent()
+    const salary = await addCategory(cli, 'Salary', 'Income', '💼')
+    const invested = await addCategory(cli, 'Investment', 'Transfers & Investments', '📈')
+    await pay(monthly(12), '-730000')
+    await pay(['2026-05-10'], '900000', { category: salary })
+    await pay(['2026-05-11'], '-900000', { category: invested })
+    await write(cli, {
+      transfers: [
+        transfer(
+          books,
+          { account: books.bank, currency: 'COP', amount: '-400000' },
+          { account: books.savings, currency: 'USD', amount: '100' },
+        ),
+      ],
+    })
+
+    expect((await everyday()).everyday.monthly).toBe(730000)
+  })
+
+  it('a refund lowers it, and it never goes below zero', async () => {
+    const { pay, everyday } = await spent()
+    await pay(monthly(12), '-730000')
+    await pay(['2026-06-01'], '365000')
+    const lowered = await everyday()
+    await pay(monthly(12), '730000')
+
+    const none = await everyday('2027-02-10')
+
+    expect(lowered.everyday.monthly).toBe(699583.33)
+    expect(none.everyday.monthly).toBe(0)
+    expect(none.totals.everyday).toBe(0)
+  })
+
+  it('a purchase far above the usual ones is left out and listed, and so is its refund', async () => {
+    const { books, pay, everyday } = await spent()
+    await pay(monthly(12), '-700000')
+    await pay(monthly(12), '-30000')
+    const [camera] = await pay(['2026-06-08'], '-90000', {
+      account: books.wallet,
+      currency: 'USD',
+      payee: 'Camera shop',
+    })
+    const [back] = await pay(['2026-06-20'], '80000', {
+      account: books.wallet,
+      currency: 'USD',
+      payee: 'Camera shop',
+    })
+
+    const { everyday: found, leftOut } = await everyday()
+
+    expect(found).toMatchObject({ monthly: 730000, leftOut: 40000000 })
+    expect(leftOut).toEqual([
+      {
+        movement: camera,
+        date: '2026-06-08',
+        payee: 'Camera shop',
+        amount: 90000,
+        currency: 'USD',
+      },
+      { movement: back, date: '2026-06-20', payee: 'Camera shop', amount: -80000, currency: 'USD' },
+    ])
+  })
+
+  it('a large one that repeats in half of the months stays', async () => {
+    const { cli, pay, everyday } = await spent()
+    const loan = await addCategory(cli, 'Loan', 'Auto & Transport', '🚘')
+    await pay(
+      monthly(12).flatMap((day) => [day, day, day]),
+      '-20000',
+    )
+    const [first] = await pay(monthly(1, '2026-07-01'), '-5000000', { category: loan })
+    await pay(monthly(4, '2026-08-01'), '-5500000', { category: loan })
+
+    const five = await everyday()
+    await pay(['2026-12-02'], '-4500000', { category: loan })
+    const six = await everyday()
+
+    expect(five.leftOut).toHaveLength(5)
+    expect(five.leftOut[0]).toMatchObject({ movement: first, amount: 5000000 })
+    expect(five.everyday.monthly).toBe(60000)
+    expect(six.leftOut).toEqual([])
+    expect(six.everyday.monthly).toBe(2685000)
+  })
+
+  it('with less than a year of purchases it counts from the first one', async () => {
+    const { cli, pay, everyday } = await spent()
+    const rent = await addPlan(cli, 'Rent', { ...RENT, next: '2026-12-10' })
+    const [movement] = await pay(['2026-12-10'], '-600000')
+    await markPlans(cli, { settle: [{ plan: rent, due: '2026-12-10', movement }] })
+    await pay(['2026-12-20', '2026-12-30'], '-36000')
+
+    expect((await everyday()).everyday).toMatchObject({ from: '2026-12-10', monthly: 73000 })
+  })
+
+  it('a purchase older than a year is not in it', async () => {
+    const { pay, everyday } = await spent()
+    await pay(['2026-01-08'], '-500000')
+    await pay(monthly(12), '-730000')
+
+    expect((await everyday()).everyday).toMatchObject({ from: YEAR_AGO, monthly: 730000 })
+  })
+
+  it('with no purchases there is no everyday spending', async () => {
+    const { everyday } = await spent()
+
+    const { everyday: found, totals } = await everyday('2027-02-10')
+
+    expect(found).toEqual({ from: YEAR_AGO, to: TODAY, monthly: 0, leftOut: 0 })
+    expect(totals).toMatchObject({ everyday: 0, available: 1000000 })
   })
 })
 

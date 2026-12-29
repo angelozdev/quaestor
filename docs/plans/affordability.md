@@ -23,7 +23,7 @@ the branch `affordability`; one reviewer reads the whole branch at the end.
   month; what is set aside for a later date, and again after its date is paid; a day that is today gives what
   `plan available` gives; no account chosen; a currency with no rate; a day out of range. Property: when every plan
   happens as expected and each month sets itself aside, `plan available` on that day gives the same.
-- [ ] **2. Everyday spending.** `src/core/everyday/`: the type `EverydayMethod`, from purchases and a period to an
+- [x] **2. Everyday spending.** `src/core/everyday/`: the type `EverydayMethod`, from purchases and a period to an
   amount per month and what was left out, one method, `withoutOutliers`, and the one line that chooses it. The shell
   gives it the spending movements connected to no plan. Tests: a normal month is subtracted for each day ahead; a
   purchase connected to a plan is not in it; a transfer and an income are not; a refund lowers it; a purchase far above

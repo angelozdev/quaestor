@@ -1,15 +1,25 @@
+import type { Period } from '#core/everyday'
 import type { DatedRate, OwedDate } from '../available/available.types.ts'
-import type { PoolRow } from '../pool/pool.types.ts'
+import type { Money, PoolRow } from '../pool/pool.types.ts'
 
 export type PlanMonth = { owed: OwedDate[]; held: number }
 
 export type AheadRequest = { day: string }
+
+export type Spent = Money & { id: string; date: string; payee: string; category: string }
+
+export type EverydayRows = {
+  everyday: Period & { monthly: number; leftOut: number }
+  leftOut: { movement: string; date: string; payee: string; amount: number; currency: string }[]
+}
 
 type PlanTotal = { plan: string; name: string; dates: number; total: number; currency: string }
 
 export type Ahead = {
   today: string
   day: string
+  everyday: EverydayRows['everyday']
+  leftOut: EverydayRows['leftOut']
   payments: PlanTotal[]
   income: (PlanTotal & { every: number | null })[]
   unseen: { plan: string; name: string; due: string; expected: number; currency: string }[]
@@ -21,6 +31,7 @@ export type Ahead = {
     accounts: number | null
     income: number
     payments: number
+    everyday: number
     aside: number
     available: number | null
     notMonthly: number
