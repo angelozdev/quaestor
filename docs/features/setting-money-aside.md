@@ -1,6 +1,6 @@
 # Setting money aside
 
-Status: design written on 2026-12-28, awaiting Angelo's approval. Nothing is built yet.
+Status: design approved by Angelo on 2026-12-28. Nothing is built yet.
 
 ## Why
 
