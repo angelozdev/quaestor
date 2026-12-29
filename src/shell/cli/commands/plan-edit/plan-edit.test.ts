@@ -460,4 +460,19 @@ describe('quaestor plan edit on a plan that happens once', () => {
       }),
     )
   })
+
+  it('a plan that happens once has no month end', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const trip = await addPlan(cli, 'Trip', ONCE)
+
+    const run = await edit(cli, trip, '--next', '2027-02-28', '--month-end')
+
+    expect(run).toEqual(
+      failed({
+        code: 'invalid_plan',
+        plan: trip,
+        message: 'a plan that happens once has no month end',
+      }),
+    )
+  })
 })

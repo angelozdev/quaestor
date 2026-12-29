@@ -11,6 +11,7 @@ import type {
   PlanKind,
   PlanProblem,
   PlanRule,
+  Repeating,
   Schedule,
   Settlement,
   WholePlan,
@@ -20,11 +21,15 @@ export function localDay(now: Date): string {
   return new Temporal.PlainDate(now.getFullYear(), now.getMonth() + 1, now.getDate()).toString()
 }
 
-export function dateAt({ first, day, every }: Schedule, index: number): string {
+export function dateAt({ first, day, every }: Repeating, index: number): string {
   const month = Temporal.PlainDate.from(first)
     .toPlainYearMonth()
-    .add({ months: index * (every ?? 0) })
+    .add({ months: index * every })
   return month.toPlainDate({ day: Math.min(day, month.daysInMonth) }).toString()
+}
+
+function repeats(schedule: Schedule): schedule is Repeating {
+  return schedule.every !== null
 }
 
 export function isMonthEnd(date: string): boolean {
@@ -63,7 +68,7 @@ type Wanted = (due: string) => boolean
 
 function firstScheduled({ schedule }: PlanDates, wanted: Wanted): string | null {
   if (schedule === null) return null
-  if (schedule.every === null) return wanted(schedule.first) ? schedule.first : null
+  if (!repeats(schedule)) return wanted(schedule.first) ? schedule.first : null
   let index = 0
   while (!wanted(dateAt(schedule, index))) index++
   return dateAt(schedule, index)
@@ -96,7 +101,7 @@ export function datesBetween(
   to: string,
 ): string[] {
   const dates = new Set(marks.map((mark) => mark.due))
-  if (schedule?.every === null) dates.add(schedule.first)
+  if (schedule !== null && !repeats(schedule)) dates.add(schedule.first)
   else if (schedule !== null)
     for (let index = 0; dateAt(schedule, index) <= to; index++) dates.add(dateAt(schedule, index))
   return [...dates].filter((due) => (from === null || due >= from) && due <= to).toSorted()

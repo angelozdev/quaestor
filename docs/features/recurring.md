@@ -22,10 +22,11 @@ ready on the day, needs the dates and amounts this one records, and is in `docs/
 
 ## Not in this feature
 
-Setting money aside and something bought once (a camera), which came with
-`setting-money-aside.md`, how much is available this month, totals of what is coming, repeating by days or weeks, a history of expected amounts, guessing
-which movement pays which charge, a credit card's cut and payment dates, reminders sent by
-`quaestor` itself, and any import of the legacy planned payments or repeating rules.
+Setting money aside and something bought once (a camera) came with `setting-money-aside.md`.
+Still not built: how much is available this month, totals of what is coming, repeating by days or
+weeks, a history of expected amounts, guessing which movement pays which charge, a credit card's
+cut and payment dates, reminders sent by `quaestor` itself, and any import of the legacy planned
+payments or repeating rules.
 
 ## What must never happen
 
@@ -134,9 +135,10 @@ date is 2028-06-10. The new policy starts on 2027-06-02, so Claude asks, and Ang
 ## Commands
 
 - `quaestor plan add <name> --kind <kind> --amount <amount> --currency <currency> --every <months>
-  --next <date>`, or `--once` in place of `--every`, with `--month-end`, `--notice <days>`, `--varies`, `--automatic`,
-  `--note <text>` and `--dry-run`. `--notice` is required for a charge or an occasion that is not
-  automatic, and refused otherwise. A name already taken is `already_exists` with `kind: plan`.
+  --next <date>`, or `--once` in place of `--every`, with `--month-end`, `--notice <days>`,
+  `--varies`, `--automatic`, `--note <text>` and `--dry-run`. `--notice` is required for a charge or
+  an occasion that is not automatic, and refused otherwise. A name already taken is
+  `already_exists` with `kind: plan`.
 - `quaestor plan edit <code>` changes any of those but the kind and the currency, at least one,
   with `--dry-run`, and shows the plan before and after. `--fixed` and `--manual` undo `--varies`
   and `--automatic`. A change that leaves the plan against its own rules, such as a charge paid by

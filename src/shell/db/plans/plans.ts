@@ -13,6 +13,7 @@ import {
   InvalidPlanError,
   MarkedDatesError,
   NO_FREQUENCY_MESSAGE,
+  NO_MONTH_END_MESSAGE,
   OverdueDatesError,
   PLAN_RULE_MESSAGES,
   SkippedDateError,
@@ -236,8 +237,12 @@ function assertMovable(plan: LoadedPlan, next: string | undefined, today: string
   if (last !== undefined && next <= last) throw new MarkedDatesError(plan.id, last)
 }
 
-function assertDateMovable({ id, first, dates }: LoadedPlan, every: PlanChange['every']): void {
+function assertDateMovable(
+  { id, first, dates }: LoadedPlan,
+  { every, monthEnd }: PlanChange,
+): void {
   if (every !== undefined) throw new InvalidPlanError(id, NO_FREQUENCY_MESSAGE)
+  if (monthEnd) throw new InvalidPlanError(id, NO_MONTH_END_MESSAGE)
   if (dates.marks.some((mark) => mark.due === first && mark.skipped))
     throw new SkippedDateError(id, first)
 }
@@ -261,7 +266,7 @@ function loadRunningPlan(store: Store, id: string): LoadedPlan {
 export function updatePlan(
   store: Store,
   id: string,
-  { cents, ...change }: PlanChange,
+  { cents, monthEnd, ...change }: PlanChange,
   now: Date,
   today: string,
 ): { before: PlanRow; after: PlanRow } {
@@ -273,7 +278,7 @@ export function updatePlan(
     throw new InvalidPlanError(id, ASIDE_HELD_MESSAGE)
   const happensOnce = plan.every === null
   const moves = change.first !== undefined || change.every !== undefined
-  if (moves && happensOnce) assertDateMovable(plan, change.every)
+  if (moves && happensOnce) assertDateMovable(plan, { ...change, monthEnd })
   else if (moves) assertMovable(plan, change.first, today)
   const day = happensOnce && change.first ? Temporal.PlainDate.from(change.first).day : undefined
   try {

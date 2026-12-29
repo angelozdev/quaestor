@@ -41,6 +41,7 @@ export const planEditCommand: CliCommand = {
         first: next,
         day: monthEnd ? MONTH_END_DAY : Temporal.PlainDate.from(next).day,
       }),
+      ...(monthEnd && { monthEnd }),
       ...same,
     }
     return withStore(context, options, async (store) => {

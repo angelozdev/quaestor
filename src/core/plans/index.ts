@@ -6,6 +6,7 @@ export {
   MAX_EVERY,
   MAX_NOTICE,
   NO_FREQUENCY_MESSAGE,
+  NO_MONTH_END_MESSAGE,
   PLAN_KINDS,
   PLAN_RULE_MESSAGES,
 } from './plans.constants.ts'

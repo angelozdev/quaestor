@@ -13,6 +13,8 @@ export type PlanRule = 'automaticOnlyOnCharge' | 'noticeMissing' | 'noticeRefuse
 
 export type Schedule = { first: string; day: number; every: number | null }
 
+export type Repeating = Schedule & { every: number }
+
 export type Payment = { movement: string; date: string; cents: number; currency: string }
 
 export type Mark = { due: string; skipped: boolean; payments: Payment[] }
