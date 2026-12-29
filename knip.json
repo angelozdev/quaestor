@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/shell/cli/released.ts", "tools/reminder/overdue.ts"],
+  "entry": ["src/shell/cli/released.ts", "tools/reminder/month.ts", "tools/reminder/overdue.ts"],
   "ignoreBinaries": ["quaestor"],
   "vitest": true
 }

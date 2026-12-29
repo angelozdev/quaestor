@@ -1,7 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { remind } from './reminder.ts'
 
-const TIME_LIMIT_MS = 10_000
-const OVERDUE = ['plan', 'due', '--overdue', '--json']
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const BROKEN = 'Quaestor: el aviso de pagos vencidos no está funcionando.'
 
@@ -19,21 +17,17 @@ function isRow(value: unknown): value is Row {
   )
 }
 
-function overdueRows(): Row[] {
-  const stdout = execFileSync('quaestor', OVERDUE, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-    timeout: TIME_LIMIT_MS,
-    killSignal: 'SIGKILL',
-  })
-  const { dates } = JSON.parse(stdout)
+function overdueRows(answer: unknown): Row[] {
+  const { dates } = answer as { dates: unknown }
   if (!Array.isArray(dates) || !dates.every(isRow)) throw new Error('unexpected output')
 
   return dates
 }
 
-function lineFor(rows: Row[]): string | null {
-  const [first, ...others] = rows.filter((row) => row.kind === 'charge' && !row.automatic)
+function lineFor(answer: unknown): string | null {
+  const [first, ...others] = overdueRows(answer).filter(
+    (row) => row.kind === 'charge' && !row.automatic,
+  )
   if (first === undefined) return null
   if (others.length === 0)
     return `Quaestor: no veo el pago de ${first.name}, vencía el ${first.due}.`
@@ -43,17 +37,4 @@ function lineFor(rows: Row[]): string | null {
   return `Quaestor: no veo ${unseen.length} pagos vencidos: ${unseen.join(', ')}.`
 }
 
-function reminder(): string | null {
-  try {
-    return lineFor(overdueRows())
-  } catch {
-    return BROKEN
-  }
-}
-
-const line = reminder()
-
-if (line !== null) {
-  const hookSpecificOutput = { hookEventName: 'SessionStart', additionalContext: line }
-  process.stdout.write(JSON.stringify({ systemMessage: line, hookSpecificOutput }))
-}
+remind(['plan', 'due', '--overdue'], lineFor, BROKEN)
