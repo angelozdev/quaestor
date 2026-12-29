@@ -23,7 +23,8 @@ ready on the day, needs the dates and amounts this one records, and is in `docs/
 ## Not in this feature
 
 Setting money aside and something bought once (a camera) came with `setting-money-aside.md`.
-Still not built: how much is available this month, totals of what is coming, repeating by days or
+How much is available this month came with `available-this-month.md`.
+Still not built: totals of what is coming in any other period, repeating by days or
 weeks, a history of expected amounts, guessing which movement pays which charge, a credit card's
 cut and payment dates, reminders sent by `quaestor` itself, and any import of the legacy planned
 payments or repeating rules.

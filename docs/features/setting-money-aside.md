@@ -194,8 +194,8 @@ Decided by Angelo on 2026-12-28.
   rate is shown. A currency with no rate is refused as `missing_rate`.
 - Only cash counts: titles are left out. An archived account of the list is left out too, because it is
   at 0.
-- Free is not the same as available to spend: the rent of this month may not be paid yet. Claude says so
-  when he asks.
+- Free is not the same as available to spend: the rent of this month may not be paid yet. What is
+  available is in `available-this-month.md`.
 
 ## Commands
 
@@ -285,7 +285,7 @@ steps[4]{recorded,kind,amount,currency,movement,balance}:
 ## The skills
 
 - A skill, `setting-aside`: "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo
-  libre", "saca lo de la cámara", "pasa 50 del seguro a Navidad". It shows one list with the proposal for
+  disponible", "saca lo de la cámara", "pasa 50 del seguro a Navidad". It shows one list with the proposal for
   each thing, Angelo changes what he wants, and one yes writes it.
 - It proposes what is `pending` of each plan when the month was `short`, or for a plan chosen in the middle of a
   month. It says when `free` is negative before and after the write, and asks what to lower.
@@ -301,7 +301,8 @@ steps[4]{recorded,kind,amount,currency,movement,balance}:
 - `record-movements` reads `plan quota` after every recording, when any plan has `aside`, and tells him
   when `free` is negative: ordinary spending can leave more set aside than there is.
 - When Claude creates an account, it asks whether it goes into the list.
-- Until now no total of several plans was given. The only ones Claude gives are those `plan quota` prints.
+- Until now no total of several plans was given. The only ones Claude gives are those `plan quota`
+  and `plan available` print.
 
 ## Getting the real data ready
 

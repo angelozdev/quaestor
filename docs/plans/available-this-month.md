@@ -25,7 +25,7 @@ migration. Built by Claude in the main session, test-first, one commit per slice
   still asks for is subtracted. Tests: the example of the spec, to the letter; a payment covered whole; two dates of
   one plan; an occasion paid in part, with and without `aside`; a purchase whose day went by; a payment in another
   currency; and, for any amount, set aside or not, paying exactly what was expected changes nothing.
-- [ ] **3. The skill.** `setting-aside` answers what is available, says the day of the rate, and proposes a new one when
+- [x] **3. The skill.** `setting-aside` answers what is available, says the day of the rate, and proposes a new one when
   it is more than 7 days old.
 - [ ] **4. Check on a copy of the real data,** the review, and the hand-over. An exception: it delivers no behaviour.
 

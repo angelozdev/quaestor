@@ -19,7 +19,7 @@ A plan is a charge, an occasion (a birthday, a Christmas present) or an income. 
 - One question per message. Wait for the answer before the next.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`.
 - An expected amount changes only with his yes.
-- The only totals of several plans you give are those `quaestor plan quota` prints; never add amounts yourself.
+- The only totals of several plans you give are those `quaestor plan quota` and `quaestor plan available` print; never add amounts yourself. What he has left after this month's payments is `plan available` (`setting-aside`).
 
 ## What is coming
 

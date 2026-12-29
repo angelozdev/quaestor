@@ -1,6 +1,6 @@
 ---
 name: setting-aside
-description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside or that it is not working. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
+description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much he has available this month, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo disponible", "cuánto tengo libre", "cuánto puedo gastar", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside or that it is not working. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
 ---
 
 # setting-aside
@@ -15,8 +15,8 @@ As in "How to call quaestor" of the `recurring` skill: the installed `quaestor`,
 
 - One question per message. Wait for the answer before the next.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`; if he changes anything, dry run again. `plan aside --pending` is the only exception: he decided that each month sets itself aside.
-- The only totals of several plans you give are those `plan quota` prints.
-- `free` is what is left of the chosen accounts after what is set aside. It is not money available to spend: the bills to come are not taken out of it. Say so when you give it.
+- The only totals of several plans you give are those `plan quota` and `plan available` print.
+- `free` is what is left of the chosen accounts after what is set aside. It is not what he can spend, because the bills to come are not taken out of it: use it only to talk about setting money aside, and answer "cuánto tengo libre" with [what is available](#what-is-available).
 - A negative `free` means more is set aside than there is. Nothing refuses it: when it is negative before or after a write, tell him and ask what to lower.
 
 ## What he has
@@ -26,9 +26,28 @@ quaestor plan quota
 quaestor plan history w5ns
 ```
 
-- `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro" and "cuánto tengo libre". A skipped plan that happens once has `due`, `missing`, `months`, `quota` and `pending` `null`.
+- `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro". A skipped plan that happens once has `due`, `missing`, `months`, `quota` and `pending` `null`.
 - `accounts` is the list it compares with and `totals.free` what is left, in COP at the `rates` shown: name the rate.
 - `plan history` gives each step of one plan: `aside`, `taken` and `payment`, with what it held after. An ended plan holds 0, whatever its last step shows.
+
+## What is available
+
+"Cuánto tengo disponible", "cuánto tengo libre" and "cuánto puedo gastar" have one answer:
+
+```sh
+quaestor plan aside --pending
+quaestor plan available
+```
+
+The first sets the month aside when it was not yet, as in [This month](#this-month): tell him what it did unless it was `already` or `nothing`. With `accounts: []`, choose [the list](#the-list-of-accounts) first.
+
+- `totals.available` is the answer: all he has in `accounts`, less `aside`, less `payments`, what is still to pay up to `until` and what is overdue. Give it first, then what was subtracted: what is set aside, and each payment with its `left`. One with `left` 0 is already covered.
+- In a payment, `paid` is what was already paid of that date and `aside` what is set aside for it.
+- An `overdue` one is "no lo veo", as in the `recurring` skill. If he paid it, record it and mark it, and run the command again.
+- `income` is not counted, because it has not been seen. Name it apart: it explains a low figure at the start of a month.
+- Groceries and everyday spending come out of what is available. Say so when he plans to spend most of it.
+- Below zero, there is not enough for what is still to pay. Tell him, and ask what to lower.
+- Name the rate and its day: "a 3.900, tasa del 4 de enero". It does not follow the market. When `updated` is more than 7 days ago, answer first, then look up the official rate (TRM) on the web, searching only for the rate and never with his figures. Give both, show `quaestor rate set USD 3912.45 --dry-run`, and say that the COP totals of past months in his reports change with it. Set it after his yes and run the command again.
 
 ## This month
 
