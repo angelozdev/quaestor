@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import { amountOf } from '#core/ledger'
 import { runningSteps, type AsideStep } from '#core/plans'
 import { accounts } from '../../accounts/accounts.schema.ts'
@@ -40,7 +40,13 @@ function storedPayments(store: Store) {
     .innerJoin(plans, eq(plans.id, planMarks.planId))
     .innerJoin(movements, eq(movements.id, planMarks.movement))
     .innerJoin(accounts, eq(accounts.id, movements.accountId))
-    .where(and(eq(plans.aside, true), isNull(movements.deletedAt)))
+    .where(
+      and(
+        eq(plans.aside, true),
+        isNull(movements.deletedAt),
+        or(isNull(plans.endedAt), lte(planMarks.createdAt, plans.endedAt)),
+      ),
+    )
     .orderBy(planMarks.createdAt, sql`${planMarks}.rowid`)
     .all()
 }

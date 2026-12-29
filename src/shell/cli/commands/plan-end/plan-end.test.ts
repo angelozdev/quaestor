@@ -56,6 +56,29 @@ async function paidRent(today = TWO_RENTS_LATE) {
   return { cli, plan, pay, settle, movement }
 }
 
+async function sharedPayment() {
+  const books = await openBooks(planCli(TWO_RENTS_LATE))
+  const { cli } = books
+  const ending = await addPlan(cli, 'Camera', { aside: true })
+  const staying = await addPlan(cli, 'Christmas', { aside: true })
+  await setAsideFor(cli, [ending, '80'], [staying, '80'])
+  const pay = async () => {
+    const paid = spend(books, { date: TWO_RENTS_LATE, amount: '-100' })
+    const [movement] = await recordedCodes(cli, paid)
+    return movement!
+  }
+  const settle = (client: Cli, movement: string) =>
+    markPlans(client, {
+      settle: [ending, staying].map((plan) => ({ plan, due: '2027-01-05', movement })),
+    })
+  return { cli, ending, pay, settle }
+}
+
+async function held(cli: Cli) {
+  const { stdout } = await cli.run(['plan', 'quota'])
+  return (decode(stdout) as { plans: Plan[] }).plans.map(({ name, aside }) => [name, aside])
+}
+
 function failed(error: Record<string, unknown>) {
   return { code: 1, stdout: '', stderr: `env: test\n${encode({ error })}\n` }
 }
@@ -84,6 +107,27 @@ describe('quaestor plan end', () => {
     const run = await end(cli, rent)
 
     expect(decode(run.stdout)).toMatchObject({ freed: 20 })
+  })
+
+  it('a payment connected after a plan ended takes nothing from it', async () => {
+    const { cli, ending, pay, settle } = await sharedPayment()
+    const wrong = await pay()
+    await markPlans(cli, { settle: [{ plan: ending, due: '2027-01-05', movement: wrong }] })
+    await write(cli, { delete: [wrong] })
+    await ended(planCli('2027-02-09', cli.dataDir), ending)
+
+    await settle(planCli('2027-02-10', cli.dataDir), await pay())
+
+    expect(await held(cli)).toEqual([['Christmas', 0]])
+  })
+
+  it('a payment shared before a plan ended stays split after it', async () => {
+    const { cli, ending, pay, settle } = await sharedPayment()
+    await settle(cli, await pay())
+
+    await ended(planCli('2027-02-09', cli.dataDir), ending)
+
+    expect(await held(cli)).toEqual([['Christmas', 60]])
   })
 
   it('an ended plan is only in plan list --all, last, and has no next date', async () => {
