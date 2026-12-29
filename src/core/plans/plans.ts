@@ -37,6 +37,11 @@ export function isMonthEnd(date: string): boolean {
   return day === daysInMonth
 }
 
+export function monthEnd(day: string): string {
+  const date = Temporal.PlainDate.from(day)
+  return date.with({ day: date.daysInMonth }).toString()
+}
+
 export function brokenRules({ kind, automatic, aside, notice }: WholePlan): PlanRule[] {
   const paidByHand = kind === 'occasion' || (kind === 'charge' && !automatic)
   const rules: PlanRule[] = []
@@ -59,9 +64,12 @@ export function statusOf(
   return kind === 'occasion' ? 'passed' : 'overdue'
 }
 
-function isOpen({ kind, marks }: PlanDates, due: string, today: string): boolean {
-  const mark = marks.find((marked) => marked.due === due)
-  return ['pending', 'overdue'].includes(statusOf(kind, due, mark, today))
+export function isOpen(dates: PlanDates, due: string, today: string): boolean {
+  return ['pending', 'overdue'].includes(statusOn(dates, due, today))
+}
+
+export function statusOn(dates: PlanDates, due: string, today: string): DateStatus {
+  return statusOf(dates.kind, due, markOn(dates, due), today)
 }
 
 type Wanted = (due: string) => boolean

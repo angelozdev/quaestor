@@ -15,6 +15,16 @@ export function listRates(store: Store): Map<string, number> {
   )
 }
 
+export function ratesSetAt(store: Store): Map<string, string> {
+  return new Map(
+    database(store)
+      .select({ currency: rates.currency, updatedAt: rates.updatedAt })
+      .from(rates)
+      .all()
+      .map(({ currency, updatedAt }) => [currency, updatedAt]),
+  )
+}
+
 export function setRate(store: Store, currency: string, rate: number, now: Date): RateChange {
   const instant = now.toISOString()
   const db = database(store)

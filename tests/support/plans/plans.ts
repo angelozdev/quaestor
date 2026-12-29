@@ -1,5 +1,5 @@
 import { decode } from '@toon-format/toon'
-import { write } from '../books/books.ts'
+import { openBooks, spend, write } from '../books/books.ts'
 import { ledgerCli } from '../ledger/ledger.ts'
 import type { LedgerCli } from '../ledger/ledger.types.ts'
 
@@ -62,6 +62,19 @@ export async function ratedPlanCli(day: string): Promise<LedgerCli> {
   const cli = planCli(day)
   await setUsdRate(cli)
   return cli
+}
+
+export async function buying(today: string) {
+  const books = await openBooks(planCli(today))
+  const { cli } = books
+  await setUsdRate(cli)
+  const on = (day: string) => planCli(day, cli.dataDir)
+  const buy = async (day: string, plan: string, due: string, amount: string, extra = {}) => {
+    const spent = spend(books, { date: day, amount: `-${amount}`, ...extra })
+    const [movement] = await recordedCodes(cli, spent)
+    await markPlans(on(day), { settle: [{ plan, due, movement }] })
+  }
+  return { books, cli, on, buy }
 }
 
 export function pool(cli: LedgerCli, accounts: string[], ...flags: string[]) {

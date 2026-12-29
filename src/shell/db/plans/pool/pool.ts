@@ -16,9 +16,7 @@ import type { Asides } from '../asides/asides.types.ts'
 import { isSetAsideFor, loadAsides } from '../asides/held.ts'
 import { loadPlans } from '../plans.ts'
 import { planPool } from './pool.schema.ts'
-import type { Comparison, PoolRow } from './pool.types.ts'
-
-type Money = { currency: string; cents: number }
+import type { Comparison, Money, PoolRow } from './pool.types.ts'
 
 function poolRows(store: Store): PoolRow[] {
   const chosen = new Set(
@@ -70,7 +68,7 @@ function currenciesToConvert(money: Money[], rates: Map<string, number>): string
   return foreign
 }
 
-function localTotal(money: Money[], rates: Map<string, number>): number {
+export function localTotal(money: Money[], rates: Map<string, number>): number {
   return money.reduce(
     (total, { currency, cents }) =>
       addCents(
@@ -81,7 +79,11 @@ function localTotal(money: Money[], rates: Map<string, number>): number {
   )
 }
 
-export function comparison(store: Store, aside = loadAsides(store).held): Comparison {
+export function comparison(
+  store: Store,
+  aside = loadAsides(store).held,
+  toPay: Money[] = [],
+): Comparison {
   const accounts = poolRows(store)
   const balances = accounts.map(({ currency, balance }) => ({
     currency,
@@ -89,7 +91,7 @@ export function comparison(store: Store, aside = loadAsides(store).held): Compar
   }))
   const held = heldByPlans(store, aside)
   const rates = listRates(store)
-  const currencies = currenciesToConvert([...balances, ...held], rates)
+  const currencies = currenciesToConvert([...balances, ...held, ...toPay], rates)
   const total = localTotal(held, rates)
   const inAccounts = accounts.length === 0 ? null : localTotal(balances, rates)
   return {

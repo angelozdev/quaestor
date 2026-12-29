@@ -1,6 +1,6 @@
 # Available this month
 
-Status: awaiting Angelo's approval.
+Status: approved by Angelo on 2026-12-28, not built yet.
 
 ## Why
 
@@ -40,12 +40,13 @@ to pay this month.
 - Still to pay are the dates of charges and occasions up to the last day of this calendar month that
   are `pending`, and every `overdue` one, of any month. Decided by Angelo on 2026-12-28. The rent of
   5 January is not subtracted on 28 December; it is from 1 January on.
-- A date that is done, skipped or passed is not subtracted.
 - Automatic charges count as any other. Each payment counts for its expected amount, also when it
   varies.
 - Of a plan with money set aside, only what is missing is subtracted, because the rest already is. What
   it holds covers its dates in order. On an occasion or a plan that happens once and is paid in part,
-  it is what `plan quota` gives as `missing` (Claude's call).
+  or a purchase that happens once and whose day went by, it is what `plan quota` gives as `missing`
+  (Claude's call).
+- Any other date that is done, skipped or passed is not subtracted.
 - An income that has not been seen is not counted. It is listed apart, because at the start of a month
   it explains a low figure (Claude's call).
 - Everyday spending is not subtracted: groceries come out of what is available (Claude's call).
@@ -65,10 +66,10 @@ holds 100.00 USD, the car's insurance 200,000 COP and the car's tax 250,000 COP.
 $ quaestor plan available
 today: 2027-01-08
 until: 2027-01-31
-payments[3]{plan,name,due,status,expected,currency,aside,left}:
-  j4mp,Phone,2027-01-05,overdue,10,USD,0,10
-  r7kd,Rent,2027-01-15,pending,600000,COP,0,600000
-  t2vh,Car tax,2027-01-28,pending,300000,COP,250000,50000
+payments[3]{plan,name,due,status,expected,currency,paid,aside,left}:
+  j4mp,Phone,2027-01-05,overdue,10,USD,0,0,10
+  r7kd,Rent,2027-01-15,pending,600000,COP,0,0,600000
+  t2vh,Car tax,2027-01-28,pending,300000,COP,0,250000,50000
 income[1]{plan,name,due,status,expected,currency}:
   s9bn,Salary,2027-01-31,pending,1200,USD
 accounts[2]{account,name,currency,balance}:
@@ -85,7 +86,9 @@ totals:
   available: 360000
 ```
 
-The tax costs 300,000 and 250,000 are set aside for it, so only 50,000 are subtracted.
+The tax costs 300,000 and 250,000 are set aside for it, so only 50,000 are subtracted. `paid` is what was
+already paid of that date in the plan's currency, and `aside` what is set aside for it: `left` is
+`expected` less both, never below zero.
 
 ## The skill
 
@@ -103,7 +106,8 @@ The tax costs 300,000 and 250,000 are set aside for it, so only 50,000 are subtr
 
 - As `workflow.md` sets them.
 - Property test, oracle the rule itself: marking a payment of this month as done, with a movement of
-  exactly its expected amount from an account of the list, leaves `available` the same.
+  exactly its expected amount from an account of the list, leaves `available` the same, whatever is set
+  aside for it.
 
 ## Approaches
 

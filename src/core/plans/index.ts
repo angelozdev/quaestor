@@ -24,11 +24,14 @@ export {
   dateAt,
   datesBetween,
   isMonthEnd,
+  isOpen,
   isUnusual,
   localDay,
+  monthEnd,
   nextOpen,
   nextScheduled,
   statusOf,
+  statusOn,
 } from './plans.ts'
 export type {
   DateRef,

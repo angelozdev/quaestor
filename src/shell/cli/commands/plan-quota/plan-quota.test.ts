@@ -1,22 +1,14 @@
 import { decode, encode } from '@toon-format/toon'
 import { describe, expect, it } from 'vitest'
-import {
-  addAccount,
-  addTitle,
-  openBooks,
-  spend,
-  trade,
-  write,
-} from '../../../../../tests/support/books/books.ts'
+import { addAccount, addTitle, trade, write } from '../../../../../tests/support/books/books.ts'
 import {
   addPlan,
+  buying,
   markPlans,
   planCli,
   poolOf,
   ratedPlanCli,
-  recordedCodes,
   setAsideFor,
-  setUsdRate,
 } from '../../../../../tests/support/plans/plans.ts'
 
 const TODAY = '2027-01-08'
@@ -255,22 +247,9 @@ const CHRISTMAS = {
   aside: true,
 } as const
 
-async function buying(today = TODAY) {
-  const books = await openBooks(planCli(today))
-  const { cli } = books
-  await setUsdRate(cli)
-  const on = (day: string) => planCli(day, cli.dataDir)
-  const buy = async (day: string, plan: string, due: string, amount: string, extra = {}) => {
-    const spent = spend(books, { date: day, amount: `-${amount}`, ...extra })
-    const [movement] = await recordedCodes(cli, spent)
-    await markPlans(on(day), { settle: [{ plan, due, movement }] })
-  }
-  return { books, cli, on, buy }
-}
-
 describe('quaestor plan quota on what is bought', () => {
   it('a plan paid in parts asks for the rest', async () => {
-    const { cli, on, buy } = await buying()
+    const { cli, on, buy } = await buying(TODAY)
     const trip = await addPlan(cli, 'Trip', TRIP)
     await buy(TODAY, trip, '2027-03-20', '100')
     await setAsideFor(on('2027-01-09'), [trip, '50'])
@@ -281,7 +260,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('a payment in another currency than the plan counts as nothing paid', async () => {
-    const { books, cli, buy } = await buying()
+    const { books, cli, buy } = await buying(TODAY)
     const trip = await addPlan(cli, 'Trip', TRIP)
 
     await buy(TODAY, trip, '2027-03-20', '40000', { account: books.bank, currency: 'COP' })
@@ -290,7 +269,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('one that went by still asks for what is missing', async () => {
-    const { cli, on } = await buying()
+    const { cli, on } = await buying(TODAY)
     await addPlan(cli, 'Trip', TRIP)
 
     expect((await quota(on('2027-04-02'))).plans).toMatchObject([
@@ -299,7 +278,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('a skipped one asks for nothing, and goes last', async () => {
-    const { cli } = await buying()
+    const { cli } = await buying(TODAY)
     const trip = await addPlan(cli, 'Camera', TRIP)
     await addPlan(cli, 'Car insurance', INSURANCE)
     await markPlans(cli, { skip: [{ plan: trip, due: '2027-03-20' }] })
@@ -322,7 +301,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('one bought for less asks for nothing after it ends', async () => {
-    const { cli, on, buy } = await buying()
+    const { cli, on, buy } = await buying(TODAY)
     const camera = await addPlan(cli, 'Camera', TRIP)
     await setAsideFor(cli, [camera, '300'])
     await buy('2027-01-09', camera, '2027-03-20', '280')
@@ -332,7 +311,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('an occasion bought in parts asks for the rest until its day', async () => {
-    const { cli, on, buy } = await buying()
+    const { cli, on, buy } = await buying(TODAY)
     const christmas = await addPlan(cli, 'Christmas', CHRISTMAS)
     await setAsideFor(on('2027-10-01'), [christmas, '90'])
     await buy('2027-11-05', christmas, '2027-12-24', '20')
@@ -349,7 +328,7 @@ describe('quaestor plan quota on what is bought', () => {
   })
 
   it('a charge closes with its first payment', async () => {
-    const { cli, buy } = await buying()
+    const { cli, buy } = await buying(TODAY)
     const rent = await addPlan(cli, 'Rent', { aside: true })
 
     await buy(TODAY, rent, '2027-01-05', '100')
