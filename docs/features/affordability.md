@@ -23,6 +23,7 @@ and a yes or no printed by `quaestor`: it prints the figures, and Claude says wh
 ## What must never happen
 
 - An estimate given as a fact.
+- An answer that hides that it counts no large purchase without a plan.
 - A payment subtracted twice: as a plan and as everyday spending.
 - Money he invests every month shown as free for something else, and nobody saying so.
 - An income that was due and has not been seen counted as money.
@@ -48,6 +49,9 @@ It is what he has in the `plan pool` accounts today,
 
 And then:
 
+- A large purchase that is not a plan is not in the figure, because nobody knows it yet: it assumes none until
+  that day. `everyday.leftOut` gives what those of the last 12 months add up to, in COP, so that Claude can say
+  how much that can be (Claude's call).
 - With a price, `left` is what is available less the price. Below zero, it is what is missing.
 - An income that is overdue is not counted. It is listed in `unseen` (Claude's call).
 - An account out of the list, such as an emergency fund, is not touched.
@@ -104,6 +108,7 @@ everyday:
   from: 2026-01-09
   to: 2027-01-08
   monthly: 730000
+  leftOut: 3600000
 leftOut[1]{movement,date,payee,amount,currency}:
   c5ch,2026-06-08,Camera shop,900,USD
 payments[2]{plan,name,dates,total,currency}:
@@ -178,6 +183,9 @@ Done once with commands that already exist, each write after a dry run Angelo ap
 - Claude gives the answer first, always as an estimate: it fits or not, what is left or missing, and how much
   of it depends on income that does not come every month. Then the everyday spending it used and what was left
   out of it.
+- Claude always says that the answer counts no large purchase without a plan, and what those of the last year
+  added up to. It asks whether he has one in mind, and proposes to note it as a plan that happens once, which
+  the figure then subtracts (Claude's call).
 - When less is left than one month of everyday spending, Claude says that it is tight (Claude's call).
 - When it does not fit, Claude looks for the first month in which it does, and says how many months he would
   have to stop investing, as a fact and not as advice (Claude's call).
