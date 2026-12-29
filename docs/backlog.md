@@ -9,7 +9,6 @@ is built; nothing here inherits a rule from the legacy app.
 Rethought one at a time once recording works, in an order chosen then. What Angelo
 said he will ask Claude:
 
-- how much he has available this month;
 - whether he can afford something, such as a trip next year.
 
 Credit accounts get behaviour of their own, such as a cut date and a payment date.

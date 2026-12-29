@@ -1,6 +1,6 @@
 # Available this month
 
-Status: approved by Angelo on 2026-12-28 and built, not released yet.
+Status: released on 2026-12-28.
 
 ## Why
 
