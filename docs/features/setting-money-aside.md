@@ -89,7 +89,9 @@ Decided by Angelo on 2026-12-28: setting aside is planning, and what is real is 
   they were connected, each gives what it holds until the amount is covered (Claude's call).
 - A payment in another currency than the plan's takes nothing by itself, because a later change of the
   rate would move what is set aside. Claude says so and proposes the amount to take out, and on a plan that
-  happens once also the lower expected amount (Claude's call).
+  happens once also the lower expected amount (Claude's call). On an occasion that repeats it proposes it only
+  once its day has gone by: before, the quota would ask again for what was already set aside and spent. Until
+  then `free` is lower than it is by what that payment cost, and Claude says so (Claude's call).
 - When a payment's movement is deleted, what it took comes back by itself. A corrected one is connected
   again, and by then it can take what was set aside for the next date: `plan mark` shows what each plan
   holds before and after, and Claude proposes to put it back (Claude's call).
@@ -232,6 +234,9 @@ steps[4]{recorded,kind,amount,currency,movement,balance}:
   repeat. It asks whether to set money aside when it creates a plan that is not monthly.
 - `recurring` and `record-movements`, after marking, tell what the payment took from what was set aside,
   say when it was in another currency, and ask whether a plan that happens once is finished.
+- `record-movements` asks, once per session, whether any new purchase was for an occasion or a plan that happens
+  once with money set aside, because the bank shows only the name of the shop. A purchase that is not connected
+  takes nothing, and `free` looks lower than it is. Decided by Angelo on 2026-12-28.
 - `record-movements` reads `plan quota` after every recording, when any plan has `aside`, and tells him
   when `free` is negative: ordinary spending can leave more set aside than there is.
 - When Claude creates an account, it asks whether it goes into the list.
