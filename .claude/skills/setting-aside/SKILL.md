@@ -43,11 +43,12 @@ The first sets the month aside when it was not yet, as in [This month](#this-mon
 
 - `totals.available` is the answer: all he has in `accounts`, less `aside`, less `payments`, what is still to pay up to `until` and what is overdue. Give it first, then what was subtracted: what is set aside, and each payment with its `left`. One with `left` 0 is already covered.
 - In a payment, `paid` is what was already paid of that date and `aside` what is set aside for it.
-- An `overdue` one is "no lo veo", as in the `recurring` skill. If he paid it, record it and mark it, and run the command again.
+- An `overdue` one is "no lo veo", as in the `recurring` skill. If he says he paid one, also a `pending` one paid early, record it and mark it, and run the command again: until then it is subtracted twice.
+- One with status `done` is already paid in part, and `left` is what the plan still expects. With `paid` 0 it was paid in another currency, which the plan does not count, so the figure is too low by up to `left`. Say so and ask whether that purchase is finished. When it is, and the plan happens once, end it with `plan end` (`recurring`) and run the command again.
 - `income` is not counted, because it has not been seen. Name it apart: it explains a low figure at the start of a month.
 - Groceries and everyday spending come out of what is available. Say so when he plans to spend most of it.
 - Below zero, there is not enough for what is still to pay. Tell him, and ask what to lower.
-- Name the rate and its day: "a 3.900, tasa del 4 de enero". It does not follow the market. When `updated` is more than 7 days ago, answer first, then look up the official rate (TRM) on the web, searching only for the rate and never with his figures. Give both, show `quaestor rate set USD 3912.45 --dry-run`, and say that the COP totals of past months in his reports change with it. Set it after his yes and run the command again.
+- Name the rate and its day: "a 3.900, tasa del 4 de enero". It does not follow the market. When `updated` is more than 7 days ago, answer first, then look up the official rate on the web (the TRM for USD), searching only for the rate and never with his figures. Give both, show `quaestor rate set USD 3912.45 --dry-run`, and say that the COP totals of past months in his reports change with it. Set it after his yes and run the command again.
 
 ## This month
 

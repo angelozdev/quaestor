@@ -1,6 +1,6 @@
 # Available this month
 
-Status: approved by Angelo on 2026-12-28, not built yet.
+Status: approved by Angelo on 2026-12-28 and built, not released yet.
 
 ## Why
 
@@ -46,6 +46,8 @@ to pay this month.
   it holds covers its dates in order. On an occasion or a plan that happens once and is paid in part,
   or a purchase that happens once and whose day went by, it is what `plan quota` gives as `missing`
   (Claude's call).
+- A payment in another currency than the plan's does not count as paid, as in `setting-money-aside.md`, so
+  after one the figure can be lower than it is, and never higher. Claude says so (Claude's call).
 - Any other date that is done, skipped or passed is not subtracted.
 - An income that has not been seen is not counted. It is listed apart, because at the start of a month
   it explains a low figure (Claude's call).
