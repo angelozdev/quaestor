@@ -31,7 +31,7 @@ import {
   ZERO_AMOUNT_MESSAGE,
 } from './input.constants.ts'
 
-function wrongOr(message: string) {
+export function wrongOr(message: string) {
   return {
     error: (issue: { input?: unknown }) => (issue.input === undefined ? REQUIRED_MESSAGE : message),
   }
@@ -50,6 +50,11 @@ export const amountText = z
   .regex(AMOUNT_PATTERN, AMOUNT_MESSAGE)
   .transform(centsOf)
   .refine(Number.isSafeInteger, { error: AMOUNT_TOO_LARGE_MESSAGE, abort: true })
+
+export const nonZeroAmount = amountText.refine((cents) => cents !== 0, {
+  error: ZERO_AMOUNT_MESSAGE,
+  abort: true,
+})
 
 export const unitsText = z
   .string(wrongOr(UNITS_MESSAGE))

@@ -1,6 +1,6 @@
+import { localDay } from '#core/plans'
 import { dueDates } from '#shell/db/plans'
 import { parsed } from '../../invocation/input/input.ts'
-import { localDay } from '../../invocation/today/today.ts'
 import { withStore } from '../../invocation/with-store/with-store.ts'
 import type { CliCommand } from '../../main/main.types.ts'
 import { planDueSchema } from './plan-due.schema.ts'

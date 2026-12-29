@@ -16,6 +16,10 @@ import type {
   WholePlan,
 } from './plans.types.ts'
 
+export function localDay(now: Date): string {
+  return new Temporal.PlainDate(now.getFullYear(), now.getMonth() + 1, now.getDate()).toString()
+}
+
 export function dateAt({ first, day, every }: Schedule, index: number): string {
   const month = Temporal.PlainDate.from(first)
     .toPlainYearMonth()
@@ -92,13 +96,13 @@ export function isUnusual(
   return varies ? off * PERCENT > cents * UNUSUAL_PERCENT : off > 0
 }
 
-function problemList(item: string) {
+export function problemList(item: string) {
   const problems: PlanProblem[] = []
   const refuse = (code: string, message: string) => problems.push({ code, item, message })
   return { problems, refuse }
 }
 
-function missingPlan(plan: string) {
+export function missingPlan(plan: string) {
   return [PLAN_PROBLEM_CODES.NotFound, `plan ${plan} does not exist`] as const
 }
 

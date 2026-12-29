@@ -1,3 +1,11 @@
+export type AsideRow = {
+  plan: string
+  name: string
+  currency: string
+  before: number
+  after: number
+}
+
 export type QuotaRow = {
   plan: string
   name: string

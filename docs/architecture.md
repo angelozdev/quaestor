@@ -116,7 +116,9 @@ Written for a reader that is a model, not a person.
   occasion, money out for an income), `not_due` (the plan has no such date),
   `already_marked` (the same movement twice on one date, or a skip on a date that is done
   or skipped), `skipped` (a movement on a skipped date) and `not_marked` (a reopen of a
-  date with no mark);
+  date with no mark). The items of `plan aside` (`entries[0]`) take `not_found` (a plan),
+  `ended`, `not_aside` (a plan he does not set money aside for) and `not_enough_aside`
+  (more taken out than the plan holds, counting the entries before it in the same write);
   `invalid_plan`, 1, when a change leaves a plan against its own rules, with the `plan`;
   `overdue_dates`, 1, when the next date or the frequency of a plan with an overdue date is
   changed, with the `plan` and its `dates`; `marked_dates`, 1, when a new next date is on or

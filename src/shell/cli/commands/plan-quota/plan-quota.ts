@@ -1,5 +1,5 @@
+import { localDay } from '#core/plans'
 import { planQuotas } from '#shell/db/plans'
-import { localDay } from '../../invocation/today/today.ts'
 import { withStore } from '../../invocation/with-store/with-store.ts'
 import type { CliCommand } from '../../main/main.types.ts'
 

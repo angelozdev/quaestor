@@ -7,22 +7,16 @@ import {
   OPPOSITE_SIGN_MESSAGE,
   REPEATED_MESSAGE,
   REQUIRED_MESSAGE,
-  ZERO_AMOUNT_MESSAGE,
 } from '../../invocation/input/input.constants.ts'
 import {
-  amountText,
   dateText,
   fields,
+  nonZeroAmount,
   requiredText,
   tagText,
   titleText,
   unitsText,
 } from '../../invocation/input/input.schema.ts'
-
-const movementAmount = amountText.refine((cents) => cents !== 0, {
-  error: ZERO_AMOUNT_MESSAGE,
-  abort: true,
-})
 
 const tagList = z
   .array(tagText)
@@ -57,7 +51,7 @@ const base = {
   account: requiredText,
   date: dateText,
   payee: requiredText,
-  amount: movementAmount,
+  amount: nonZeroAmount,
   currency: requiredText,
   tags: tagList,
   note: orNull(z.string()),
@@ -99,9 +93,9 @@ const half = fields(base)
 
 const transfer = fields({
   from: half.extend({
-    amount: movementAmount.refine((cents) => cents < 0, LEAVING_AMOUNT_MESSAGE),
+    amount: nonZeroAmount.refine((cents) => cents < 0, LEAVING_AMOUNT_MESSAGE),
   }),
-  to: half.extend({ amount: movementAmount.refine((cents) => cents > 0, ARRIVING_AMOUNT_MESSAGE) }),
+  to: half.extend({ amount: nonZeroAmount.refine((cents) => cents > 0, ARRIVING_AMOUNT_MESSAGE) }),
 })
 
 export const movementWriteSchema = fields({

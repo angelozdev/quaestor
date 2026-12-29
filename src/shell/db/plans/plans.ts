@@ -29,6 +29,7 @@ import { accounts } from '../accounts/accounts.schema.ts'
 import { database, isUniqueViolation, withFreshCode } from '../database/database.ts'
 import type { Store } from '../database/database.types.ts'
 import { movements } from '../movements/movements.schema.ts'
+import { heldByPlan } from './asides/held.ts'
 import { planMarks, plans } from './plans.schema.ts'
 import type {
   DueRow,
@@ -248,6 +249,8 @@ export function updatePlan(
   const before = planRow(plan, plan.dates, today)
   const fields = { ...change, ...(cents !== undefined && { amount: cents }) }
   assertWholePlan({ ...plan, ...fields })
+  if (change.aside === false && heldByPlan(store).get(id))
+    throw new InvalidPlanError(id, 'take out what is set aside first')
   const moves = change.first !== undefined || change.every !== undefined
   if (moves) assertMovable(plan, change.first, today)
   try {

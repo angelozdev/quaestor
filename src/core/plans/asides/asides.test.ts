@@ -1,5 +1,6 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { quotaOf } from '#core/plans'
+import { quotaOf, runningSteps, type AsideStep } from '#core/plans'
 
 const INSURANCE = {
   expected: 120000,
@@ -9,7 +10,46 @@ const INSURANCE = {
   today: '2027-01-08',
 }
 
+describe('runningSteps', () => {
+  const step = (cents: number, currency = 'USD'): AsideStep => ({
+    plan: 'w5ns',
+    at: '2027-01-08T17:00:00.000Z',
+    kind: cents < 0 ? 'taken' : 'aside',
+    cents,
+    currency,
+    movement: null,
+  })
+
+  it('a plan never holds less than zero, and another currency takes nothing', () => {
+    const steps = [step(100), step(-300), step(50), step(-20, 'COP')]
+
+    const balances = runningSteps(steps, new Map([['w5ns', 'USD']])).map(({ balance }) => balance)
+
+    expect(balances).toEqual([100, 0, 50, 50])
+  })
+})
+
 describe('quotaOf', () => {
+  it('setting aside what is pending every month leaves exactly nothing missing on its date', () => {
+    const expected = fc.integer({ min: 1, max: 1_000_000_000 })
+    const ahead = fc.integer({ min: 1, max: 24 })
+
+    fc.assert(
+      fc.property(expected, ahead, (cents, months) => {
+        const start = Temporal.PlainDate.from('2027-01-08')
+        const due = start.add({ months }).toString()
+        let held = 0
+        for (let month = 0; month <= months; month++) {
+          const today = start.add({ months: month }).toString()
+          held += quotaOf({ expected: cents, held, thisMonth: 0, due, today }).pending
+        }
+
+        expect(held).toBe(cents)
+      }),
+      { numRuns: 50 },
+    )
+  })
+
   it.for([
     ['8 January with nothing yet', {}, [120000, 6, 20000, 20000]],
     ['8 January after 200 is set aside', { held: 20000, thisMonth: 20000 }, [100000, 6, 20000, 0]],

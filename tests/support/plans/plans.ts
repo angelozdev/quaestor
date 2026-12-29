@@ -41,6 +41,18 @@ export async function recordedCodes(cli: LedgerCli, ...movements: unknown[]): Pr
   return (decode(stdout) as { recorded: { id: string }[] }).recorded.map(({ id }) => id)
 }
 
+type AsideEntry = [plan: string, amount: string]
+
+export function setAside(cli: LedgerCli, entries: AsideEntry[], ...flags: string[]) {
+  const body = { entries: entries.map(([plan, amount]) => ({ plan, amount })) }
+  return cli.run(['plan', 'aside', ...flags], JSON.stringify(body))
+}
+
+export async function setAsideFor(cli: LedgerCli, ...entries: AsideEntry[]): Promise<void> {
+  const { code, stderr } = await setAside(cli, entries)
+  if (code !== 0) throw new Error(`plan aside exited ${code}: ${stderr}`)
+}
+
 export async function addPlan(cli: LedgerCli, name?: string, flags?: Flags): Promise<string> {
   const { code, stdout, stderr } = await cli.run(planArgv(name, flags))
   if (code !== 0) throw new Error(`plan add exited ${code}: ${stderr}`)

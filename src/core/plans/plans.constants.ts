@@ -17,6 +17,9 @@ export const PLAN_PROBLEM_CODES = {
   AlreadyMarked: 'already_marked',
   Skipped: 'skipped',
   NotMarked: 'not_marked',
+  NotAside: 'not_aside',
+  NotEnoughAside: 'not_enough_aside',
+  Ended: 'ended',
 } as const
 
 export const PLAN_RULE_MESSAGES = {

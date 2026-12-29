@@ -1,5 +1,52 @@
-import { divideCents } from '#core/ledger'
-import type { Quota, QuotaAsk } from './asides.types.ts'
+import { amountOf, divideCents } from '#core/ledger'
+import { PLAN_PROBLEM_CODES } from '../plans.constants.ts'
+import { missingPlan, problemList } from '../plans.ts'
+import type { PlanProblem } from '../plans.types.ts'
+import type { AsideEntry, AsidePlan, AsideStep, Quota, QuotaAsk } from './asides.types.ts'
+
+export function runningSteps(
+  steps: AsideStep[],
+  currencies: Map<string, string>,
+): (AsideStep & { balance: number })[] {
+  const held = new Map<string, number>()
+  return steps.map((step) => {
+    const taken = step.currency === currencies.get(step.plan) ? step.cents : 0
+    const balance = Math.max((held.get(step.plan) ?? 0) + taken, 0)
+    held.set(step.plan, balance)
+    return { ...step, balance }
+  })
+}
+
+function entryRefusal(
+  { plan, cents }: AsideEntry,
+  found: AsidePlan | undefined,
+): readonly [code: string, message: string] | null {
+  if (found === undefined) return missingPlan(plan)
+  const { currency, aside, ended, held } = found
+  if (ended) return [PLAN_PROBLEM_CODES.Ended, `plan ${plan} has ended`] as const
+  if (!aside)
+    return [
+      PLAN_PROBLEM_CODES.NotAside,
+      `plan ${plan} is not one to set aside for: edit it with --aside first`,
+    ] as const
+  if (held + cents >= 0) return null
+  return [
+    PLAN_PROBLEM_CODES.NotEnoughAside,
+    `plan ${plan} holds ${amountOf(held)} ${currency}: ${amountOf(-cents)} cannot be taken out`,
+  ] as const
+}
+
+export function checkEntries(entries: AsideEntry[], plans: Map<string, AsidePlan>): PlanProblem[] {
+  const running = new Map(plans)
+  return entries.flatMap((entry, index) => {
+    const found = running.get(entry.plan)
+    const refusal = entryRefusal(entry, found)
+    const { problems, refuse } = problemList(`entries[${index}]`)
+    if (refusal) refuse(...refusal)
+    else running.set(entry.plan, { ...found!, held: found!.held + entry.cents })
+    return problems
+  })
+}
 
 function monthOf(date: string) {
   return Temporal.PlainDate.from(date).toPlainYearMonth()

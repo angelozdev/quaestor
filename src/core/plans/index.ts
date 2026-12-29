@@ -1,4 +1,5 @@
-export { quotaOf } from './asides/asides.ts'
+export { checkEntries, quotaOf, runningSteps } from './asides/asides.ts'
+export type { AsideEntry, AsideStep } from './asides/asides.types.ts'
 export {
   DAYS_AHEAD,
   MAX_EVERY,
@@ -19,6 +20,7 @@ export {
   datesBetween,
   isMonthEnd,
   isUnusual,
+  localDay,
   nextOpen,
   nextScheduled,
   statusOf,
