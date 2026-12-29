@@ -1,6 +1,6 @@
 # Setting money aside
 
-Status: released on 2026-12-28.
+Status: released on 2026-12-28. The month that sets itself aside is designed, not approved and not built.
 
 ## Why
 
@@ -13,6 +13,7 @@ birthday or Christmas, and for what is bought once, such as a camera.
 
 - Angelo has said "aparta lo de este mes", seen what is proposed for each thing, and approved it with
   one yes.
+- A new month has set itself aside when Angelo opened Claude, with nothing asked.
 - Claude has answered, with the installed release, how much is set aside for a payment, how much is
   missing, and how much of his money is free.
 - A payment has been recorded and marked, and what was set aside for it went down by itself.
@@ -28,7 +29,9 @@ and any import of the legacy funds or metas.
 
 - Setting money aside creating, changing or needing something real: a movement, a transfer or a
   balance.
-- Money counted as set aside that Angelo did not confirm.
+- Money counted as set aside for a plan Angelo did not choose, or that is not there.
+- The same month set aside twice.
+- The month no longer setting itself aside, and nobody saying so.
 - Asking again for money that was already set aside and spent on that same payment.
 - More set aside than there is, and nobody saying so.
 - What is set aside for a thing falling below zero.
@@ -73,9 +76,9 @@ Decided by Angelo on 2026-12-28: setting aside is planning, and what is real is 
 
 ## What is set aside
 
-- Only what Angelo confirms counts. A month in which he confirms nothing adds nothing. Decided by Angelo
-  on 2026-12-28.
-- Each confirmation is an entry: a plan, an amount in the plan's currency and the instant it was
+- Each month sets itself aside (see [The month sets itself aside](#the-month-sets-itself-aside)), and Angelo
+  adds, takes out or moves what he wants after that.
+- Each amount set aside or taken out is an entry: a plan, an amount in the plan's currency and the instant it was
   recorded. A positive amount sets aside and a negative one takes out. Moving money from one plan to
   another is one of each in the same write.
 - An entry is never edited or deleted: a mistake is corrected with the opposite one. It has no date of
@@ -125,7 +128,7 @@ and the next Christmas starts from zero, not from -50.00.
 - It is rounded to the cent with the one rounding function. The last month asks for exactly what is
   missing, so no cent is lost.
 - Nothing is stored about it: a new expected amount or a new date changes it by itself.
-- It is a proposal. Angelo can set aside more, less or nothing.
+- It is what the month sets aside by itself. Angelo can set aside more or less.
 
 Example, invented: Car insurance, 1,200,000 COP, yearly, next on 2027-06-10.
 
@@ -133,10 +136,47 @@ Example, invented: Car insurance, 1,200,000 COP, yearly, next on 2027-06-10.
 |---|---|---|---|---|---|---|
 | 8 January | nothing yet | 0 | 1,200,000 | 6 | 200,000 | 200,000 |
 | 8 January | he sets aside 200,000 | 200,000 | 1,000,000 | 6 | 200,000 | 0 |
-| 1 March | he skipped February | 200,000 | 1,000,000 | 4 | 250,000 | 250,000 |
+| 1 March | in February there was not enough | 200,000 | 1,000,000 | 4 | 250,000 | 250,000 |
 | 1 March | the insurance rises to 1,400,000 | 200,000 | 1,200,000 | 4 | 300,000 | 300,000 |
 | 8 June | he set aside 300,000 each month from March to June | 1,400,000 | 0 | 1 | 300,000 | 0 |
 | 1 July | he paid 1,400,000 on 8 June | 0 | 1,400,000 | 12 | 116,666.67 | 116,666.67 |
+
+## The month sets itself aside
+
+Decided by Angelo on 2026-12-28, after the first release: he does not want to remember it, and no real money
+moves. Until then he confirmed each month.
+
+- The first time Claude is opened in this repo in a month, what is `pending` of each plan is set aside, with
+  nothing asked. Nothing runs by itself on the first day: opened on the 10th, it is set aside on the 10th.
+- Only the plans he chose with `--aside`.
+- Once a month: a month that already has an entry, of any plan, is left as it is. So what he takes out after is
+  not set aside again, and nothing new is stored (Claude's call).
+- All or nothing: when it would leave `free` below zero, nothing is set aside, and he is told each time Claude is
+  opened until it is settled. Either he says what to set aside, which is that month's, or there is enough again
+  and it sets itself aside.
+- With no account chosen there is nothing to compare with, so nothing is set aside (Claude's call).
+- A month with Claude never opened adds nothing, and the quota is divided among the months left.
+- A plan chosen in the middle of a month starts by itself in the next one. When he chooses it, Claude proposes
+  what is `pending` (Claude's call).
+- Before writing any other entry, Claude sets the month aside: a conversation left open since the month before
+  would otherwise make the first entry by hand count as the month (Claude's call).
+
+He sees one line, once a month, with no amounts, because it can show while he shares his screen:
+
+| What happened | Line |
+|---|---|
+| It was set aside | `Quaestor: aparté lo de febrero para 2 planes.` |
+| It would leave `free` below zero | `Quaestor: no alcanza para apartar lo de febrero. Dime cuánto apartar.` |
+| Already done, or nothing pending | none |
+| `quaestor` failed | `Quaestor: el apartado automático no está funcionando.` |
+
+It is a second hook in `.claude/settings.local.json`, beside the one for what is overdue. Claude shows the change,
+and installs it after Angelo's yes.
+
+Example, invented: in January 100 USD are set aside for a camera and 200,000 COP for the insurance. On 3 February
+he opens Claude: another 100 USD and 200,000 COP are set aside, and `free` goes from 1,300,000 to 700,000. He says
+"saca 50.000 del seguro". On 4 February nothing is set aside again. In March the insurance asks for 212,500 and
+not 200,000, because what he took out is divided among the months left.
 
 ## Compared with the real money
 
@@ -168,6 +208,10 @@ Decided by Angelo on 2026-12-28.
   A write that breaks a rule is `refused` with every item at fault: `not_found`, `ended`, `not_aside`
   (the plan is not one he sets money aside for) or `not_enough_aside` (it takes out more than the plan
   holds, counting the entries before it in the same write). An amount of zero is `invalid_input`.
+- `quaestor plan aside --pending`, with `--dry-run`: the month's, with nothing on stdin. It gives the `month`, the
+  `outcome`, the plans and `free`. `outcome` is `done`; `already`, when the month has an entry; `nothing`, when no
+  plan has anything pending; `short`, when `free` would be below zero, with what it would have been; or
+  `no_accounts`. Only `done` writes, and all of them exit 0.
 - `quaestor plan pool <account>...`, with `--dry-run`: replaces the whole list of accounts and shows it
   before and after. An unknown account is `not_found` and an archived one `archived`.
 - `quaestor plan history <code>`: each step of a plan in the order they count, with what it held after
@@ -211,6 +255,20 @@ free:
 ```
 
 ```
+$ quaestor plan aside --pending
+dryRun: false
+month: 2027-02
+outcome: done
+plans[2]{plan,name,currency,before,after}:
+  k3ch,Camera,USD,100,200
+  w5ns,Car insurance,COP,200000,400000
+free:
+  currency: COP
+  before: 1300000
+  after: 700000
+```
+
+```
 $ quaestor plan history w5ns
 plan: w5ns
 name: Car insurance
@@ -227,8 +285,9 @@ steps[4]{recorded,kind,amount,currency,movement,balance}:
 - A new skill, `setting-aside`: "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo
   libre", "saca lo de la cámara", "pasa 50 del seguro a Navidad". It shows one list with the proposal for
   each thing, Angelo changes what he wants, and one yes writes it.
-- It proposes what is `pending` of each plan. It says when `free` is negative before and after the write, and
-  asks what to lower.
+- It proposes what is `pending` of each plan when the month was `short`, or for a plan chosen in the middle of a
+  month. It says when `free` is negative before and after the write, and asks what to lower.
+- Every write but the month's own is still a dry run he approves.
 - It proposes to take back money from things only when he asks (Claude's call).
 - `recurring` learns plans that happen once: "quiero una cámara para junio". Their calendar event does not
   repeat. It asks whether to set money aside when it creates a plan that is not monthly.
@@ -251,8 +310,8 @@ approves:
 2. Claude reads his plans that repeat less often than every month, proposes which ones get `--aside`, and
    says the quota of each. The first cycle asks for more when the date is near.
 3. The first "aparta lo de este mes".
-4. Claude offers one repeating calendar event at the start of each month, so that he remembers. Angelo
-   decides then.
+4. Claude shows the hook that sets each month aside, and installs it after his yes. A calendar event was offered
+   and dropped: there is nothing to remember.
 
 No real name or figure goes into the repo, which is public.
 
@@ -287,8 +346,15 @@ How it is built, chosen by Angelo on 2026-12-28:
 
 How Quaestor knows that money was set aside, chosen by Angelo on 2026-12-28:
 
-- **He confirms it**: chosen, as in YNAB, Goodbudget and Firefly III.
+- **He confirms it**: chosen, and released.
 - **It is assumed from the calendar**: dropped. It counts money he never set aside.
+
+Changed by Angelo the same day, after using it:
+
+- **The month sets itself aside when Claude is opened, unless there is not enough**: chosen. Goodbudget has fills
+  that repeat each month by themselves; YNAB and Actual keep it as one button. The entries are real ones, so he
+  can take out or move any of them.
+- **A line that says it is missing, and he confirms**: dropped. It is one more thing to answer each month.
 
 Whether the money moves, settled by Angelo on 2026-12-28: a real transfer to an account apart was proposed
 and dropped, because setting aside is planning.
