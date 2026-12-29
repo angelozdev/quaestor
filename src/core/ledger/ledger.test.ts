@@ -3,6 +3,7 @@ import {
   MAX_UNITS,
   checkWrite,
   convertCents,
+  divideCents,
   quantityOf,
   shortfallProblems,
   type Account,
@@ -173,6 +174,12 @@ describe('convertCents', () => {
 
   it('a conversion beyond 2^53 cents throws instead of rounding', () => {
     expect(() => convertCents(9007199254740991, 391245)).toThrow(RangeError)
+  })
+})
+
+describe('divideCents', () => {
+  it('half a centavo is rounded away from zero when a sum is divided', () => {
+    expect([divideCents(5, 2), divideCents(-5, 2), divideCents(10000, 3)]).toEqual([3, -3, 3333])
   })
 })
 

@@ -28,12 +28,13 @@ export function isMonthEnd(date: string): boolean {
   return day === daysInMonth
 }
 
-export function brokenRules({ kind, automatic, notice }: WholePlan): PlanRule[] {
+export function brokenRules({ kind, automatic, aside, notice }: WholePlan): PlanRule[] {
   const paidByHand = kind === 'occasion' || (kind === 'charge' && !automatic)
   const rules: PlanRule[] = []
   if (automatic && kind !== 'charge') rules.push('automaticOnlyOnCharge')
   if (paidByHand && notice === null) rules.push('noticeMissing')
   if (!paidByHand && notice !== null) rules.push('noticeRefused')
+  if (aside && kind === 'income') rules.push('asideRefused')
   return rules
 }
 

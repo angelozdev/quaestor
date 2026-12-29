@@ -27,6 +27,7 @@ export {
   centsOf,
   checkWrite,
   convertCents,
+  divideCents,
   drawCode,
   isCurrency,
   matchesPayee,

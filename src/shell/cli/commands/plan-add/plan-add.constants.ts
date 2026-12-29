@@ -1,3 +1,5 @@
 export const NOTICE_REFUSED_MESSAGE = 'is only for a charge or an occasion paid by hand'
 
 export const AUTOMATIC_REFUSED_MESSAGE = 'is only for a charge'
+
+export const ASIDE_REFUSED_MESSAGE = 'is only for a charge or an occasion'

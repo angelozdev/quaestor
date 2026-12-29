@@ -1,3 +1,4 @@
+export { quotaOf } from './asides/asides.ts'
 export {
   DAYS_AHEAD,
   MAX_EVERY,

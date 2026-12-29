@@ -12,6 +12,7 @@ export type PlanRow = {
   currency: string
   varies: boolean
   automatic: boolean
+  aside: boolean
   every: number
   day: number
   next: string | null

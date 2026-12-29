@@ -29,6 +29,7 @@ describe('quaestor plan list', () => {
         ...shared,
         varies: false,
         automatic: false,
+        aside: false,
         day: 5,
         next: '2027-01-05',
         notice: 3,
@@ -43,6 +44,7 @@ describe('quaestor plan list', () => {
         ...shared,
         varies: true,
         automatic: true,
+        aside: false,
         day: 10,
         next: '2027-01-10',
         notice: null,
@@ -51,7 +53,9 @@ describe('quaestor plan list', () => {
       },
     ]
     const columns =
-      'id,kind,name,amount,currency,varies,automatic,every,day,next,notice,note,ended'.split(',')
+      'id,kind,name,amount,currency,varies,automatic,aside,every,day,next,notice,note,ended'.split(
+        ',',
+      )
     const rows = plans.map((plan) =>
       Object.fromEntries(columns.map((column) => [column, plan[column as keyof typeof plan]])),
     )
@@ -68,6 +72,8 @@ describe('quaestor plan list', () => {
 
     const run = await planCli('2027-01-08', before.dataDir).run(['plan', 'list'])
 
-    expect(run.stdout).toContain('occasion,"Birthday: Ana",500,USD,false,false,12,5,2028-01-05')
+    expect(run.stdout).toContain(
+      'occasion,"Birthday: Ana",500,USD,false,false,false,12,5,2028-01-05',
+    )
   })
 })

@@ -57,12 +57,19 @@ export function addCents(a: number, b: number): number {
   return printed(a + b, `${a} + ${b} cents`)
 }
 
+function roundedQuotient(dividend: bigint, divisor: bigint): number {
+  const magnitude = dividend < 0n ? -dividend : dividend
+  const rounded = (magnitude + divisor / 2n) / divisor
+  return Number(dividend < 0n ? -rounded : rounded)
+}
+
 export function convertCents(cents: number, rate: number): number {
-  const product = BigInt(cents) * BigInt(rate)
-  const magnitude = product < 0n ? -product : product
-  const hundredths = BigInt(CENTS_PER_UNIT)
-  const rounded = (magnitude + hundredths / 2n) / hundredths
-  return printed(Number(product < 0n ? -rounded : rounded), `${cents} cents at ${rate}`)
+  const converted = roundedQuotient(BigInt(cents) * BigInt(rate), BigInt(CENTS_PER_UNIT))
+  return printed(converted, `${cents} cents at ${rate}`)
+}
+
+export function divideCents(cents: number, parts: number): number {
+  return roundedQuotient(BigInt(cents), BigInt(parts))
 }
 
 export function amountOf(cents: number): number {

@@ -16,12 +16,17 @@ import {
   planAmount,
   switchedOn,
 } from '../plan-fields/plan-fields.schema.ts'
-import { AUTOMATIC_REFUSED_MESSAGE, NOTICE_REFUSED_MESSAGE } from './plan-add.constants.ts'
+import {
+  ASIDE_REFUSED_MESSAGE,
+  AUTOMATIC_REFUSED_MESSAGE,
+  NOTICE_REFUSED_MESSAGE,
+} from './plan-add.constants.ts'
 
 const RULE_ISSUES: Record<PlanRule, [field: string, message: string]> = {
   automaticOnlyOnCharge: ['automatic', AUTOMATIC_REFUSED_MESSAGE],
   noticeMissing: ['notice', REQUIRED_MESSAGE],
   noticeRefused: ['notice', NOTICE_REFUSED_MESSAGE],
+  asideRefused: ['aside', ASIDE_REFUSED_MESSAGE],
 }
 
 export const planAddSchema = fields({
@@ -35,12 +40,13 @@ export const planAddSchema = fields({
   notice: noticeText.optional(),
   varies: switchedOn,
   automatic: switchedOn,
+  aside: switchedOn,
   note: noteText.optional(),
   dryRun,
-}).superRefine(({ kind, next, monthEnd, notice, automatic }, context) => {
+}).superRefine(({ kind, next, monthEnd, notice, automatic, aside }, context) => {
   const refuse = (field: string, message: string) =>
     context.addIssue({ code: 'custom', path: [field], message })
-  for (const rule of brokenRules({ kind, automatic, notice: notice ?? null }))
+  for (const rule of brokenRules({ kind, automatic, aside, notice: notice ?? null }))
     refuse(...RULE_ISSUES[rule])
   if (monthEnd && !isMonthEnd(next)) refuse('monthEnd', MONTH_END_MESSAGE)
 })

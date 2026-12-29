@@ -306,6 +306,44 @@ describe('quaestor plan edit', () => {
     expect(run).toEqual(failed({ code: 'invalid_plan', plan, message }))
   })
 
+  it('--aside chooses a plan and --no-aside undoes it', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const rent = await addPlan(cli, 'Rent', { aside: true })
+
+    const undone = await edited(cli, rent, '--no-aside')
+    const chosen = await edited(cli, rent, '--aside')
+
+    expect([undone.before, undone.after, chosen.after]).toMatchObject([
+      { aside: true },
+      { aside: false },
+      { aside: true },
+    ])
+  })
+
+  it('nothing is set aside for an income', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const salary = await addPlan(cli, 'Salary', { kind: 'income', notice: undefined })
+
+    const run = await edit(cli, salary, '--aside')
+
+    expect(run).toEqual(
+      failed({
+        code: 'invalid_plan',
+        plan: salary,
+        message: 'nothing is set aside for an income',
+      }),
+    )
+  })
+
+  it('editing something else leaves aside as it was', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const rent = await addPlan(cli, 'Rent', { aside: true })
+
+    const { after } = await edited(cli, rent, '--amount', '520')
+
+    expect(after).toMatchObject({ amount: 520, aside: true })
+  })
+
   it('renaming to a taken name is refused', async () => {
     const cli = planCli(BEFORE_RENT_IS_DUE)
     const rent = await addPlan(cli)

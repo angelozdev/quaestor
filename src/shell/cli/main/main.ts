@@ -24,6 +24,7 @@ import { planEditCommand } from '../commands/plan-edit/plan-edit.ts'
 import { planEndCommand } from '../commands/plan-end/plan-end.ts'
 import { planListCommand } from '../commands/plan-list/plan-list.ts'
 import { planMarkCommand } from '../commands/plan-mark/plan-mark.ts'
+import { planQuotaCommand } from '../commands/plan-quota/plan-quota.ts'
 import { rateSetCommand } from '../commands/rate-set/rate-set.ts'
 import { reportCommand } from '../commands/report/report.ts'
 import { tagAddCommand } from '../commands/tag-add/tag-add.ts'
@@ -64,6 +65,7 @@ const COMMANDS: CliCommand[] = [
   planEndCommand,
   planDueCommand,
   planMarkCommand,
+  planQuotaCommand,
 ]
 
 const COMMAND_NAMES = [...new Set(COMMANDS.map((command) => command.group ?? command.name))]

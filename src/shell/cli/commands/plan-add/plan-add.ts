@@ -27,6 +27,7 @@ export const planAddCommand: CliCommand = {
     { flags: '--varies', description: 'the amount changes from one date to the next' },
     { flags: '--automatic', description: 'a charge a card pays by itself' },
     { flags: '--note <text>', description: 'such as how the bank names it' },
+    { flags: '--aside', description: 'set money aside for it, month by month' },
     DRY_RUN_OPTION,
   ],
   run: (context, options, args, flags) => {

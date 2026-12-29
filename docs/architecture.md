@@ -44,6 +44,7 @@ What is real is never joined to plans or budgets. Decided by Angelo on 2026-12-2
   and every report identical to the cent.
 - The arrow goes one way: a plan may name the code of a movement, and the movement does not
   know. It is a plain code, with no foreign key.
+- Plans may read a movement, an account's balance and a rate, and write none of them.
 - A lint rule fails when the code of what is real imports the code of plans. The only place
   that knows both is the entry point that registers the commands.
 

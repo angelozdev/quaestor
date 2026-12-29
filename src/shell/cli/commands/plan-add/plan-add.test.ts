@@ -14,6 +14,7 @@ const RENT = {
   currency: 'USD',
   varies: false,
   automatic: false,
+  aside: false,
   every: 1,
   day: 5,
   next: '2027-01-05',
@@ -67,6 +68,18 @@ describe('quaestor plan add', () => {
       { plan: { kind: 'income', automatic: false, notice: null } },
       { plan: { automatic: true, varies: true, note: 'shows as SMF', notice: null } },
     ])
+  })
+
+  it('nothing is set aside for an income', async () => {
+    const run = await planCli(TODAY).run(
+      planArgv('Salary', { kind: 'income', notice: undefined, aside: true }),
+    )
+
+    expect(run).toEqual({
+      code: 1,
+      stdout: '',
+      stderr: invalidInput('aside: is only for a charge or an occasion'),
+    })
   })
 
   it('a month-end plan falls on the last day of every month', async () => {

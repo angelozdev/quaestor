@@ -12,6 +12,7 @@ export const plans = sqliteTable(
     currency: text().notNull(),
     varies: integer({ mode: 'boolean' }).notNull(),
     automatic: integer({ mode: 'boolean' }).notNull(),
+    aside: integer({ mode: 'boolean' }).notNull().default(false),
     every: integer().notNull(),
     day: integer().notNull(),
     first: text().notNull(),

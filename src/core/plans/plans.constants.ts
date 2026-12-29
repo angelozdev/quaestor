@@ -23,6 +23,7 @@ export const PLAN_RULE_MESSAGES = {
   automaticOnlyOnCharge: 'only a charge can be automatic',
   noticeMissing: 'a charge or an occasion paid by hand needs a notice',
   noticeRefused: 'an automatic plan or an income has no notice',
+  asideRefused: 'nothing is set aside for an income',
 } as const
 
 export const PLAN_KIND_NAMES = { charge: 'a charge', occasion: 'an occasion', income: 'an income' }

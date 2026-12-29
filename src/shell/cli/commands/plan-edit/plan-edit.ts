@@ -25,6 +25,8 @@ export const planEditCommand: CliCommand = {
     { flags: '--automatic', description: 'a card pays the charge; drops the notice' },
     { flags: '--manual', description: 'the charge is paid by hand' },
     { flags: '--note <text>', description: 'the new note, or "" to clear it' },
+    { flags: '--aside', description: 'set money aside for it, month by month' },
+    { flags: '--no-aside', description: 'stop setting money aside for it' },
     DRY_RUN_OPTION,
   ],
   run: (context, options, args, flags) => {

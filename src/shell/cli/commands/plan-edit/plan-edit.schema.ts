@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { isMonthEnd } from '#core/plans'
 import { dateText, dryRun, fields, requiredText } from '../../invocation/input/input.schema.ts'
 import { MONTH_END_MESSAGE } from '../plan-fields/plan-fields.constants.ts'
@@ -28,13 +29,14 @@ export const planEditSchema = fields({
   automatic: switchedOn,
   manual: switchedOn,
   note: noteText.optional(),
+  aside: z.boolean().optional(),
   dryRun,
-}).superRefine(({ code: _code, dryRun: _dryRun, ...flags }, context) => {
+}).superRefine(({ code: _code, dryRun: _dryRun, aside, ...flags }, context) => {
   const refuse = (path: string[], message: string) =>
     context.addIssue({ code: 'custom', path, message })
   const { next, monthEnd, varies, fixed, automatic, manual } = flags
-  if (Object.values(flags).every((flag) => flag === undefined || flag === false))
-    refuse([], NOTHING_TO_CHANGE_MESSAGE)
+  const unchanged = Object.values(flags).every((flag) => flag === undefined || flag === false)
+  if (unchanged && aside === undefined) refuse([], NOTHING_TO_CHANGE_MESSAGE)
   if (varies && fixed) refuse(['fixed'], VARIES_AND_FIXED_MESSAGE)
   if (automatic && manual) refuse(['manual'], AUTOMATIC_AND_MANUAL_MESSAGE)
   if (monthEnd && next === undefined) refuse(['monthEnd'], NEXT_NEEDED_MESSAGE)

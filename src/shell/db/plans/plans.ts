@@ -42,7 +42,7 @@ import type {
 
 type StoredPlan = typeof plans.$inferSelect
 
-type LoadedPlan = StoredPlan & { dates: PlanDates }
+export type LoadedPlan = StoredPlan & { dates: PlanDates }
 
 const LIVE_MOVEMENT_OF_MARK = and(eq(movements.id, planMarks.movement), isNull(movements.deletedAt))
 
@@ -82,7 +82,7 @@ function planDates(stored: StoredPlan, marks: Mark[]): PlanDates {
   return { kind, schedule: endedAt === null ? { first, day, every } : null, marks }
 }
 
-function loadPlans(store: Store): Map<string, LoadedPlan> {
+export function loadPlans(store: Store): Map<string, LoadedPlan> {
   const marks = marksByPlan(store)
   const stored = database(store).select().from(plans).orderBy(plans.name).all()
   return new Map(
@@ -94,7 +94,7 @@ function loadPlans(store: Store): Map<string, LoadedPlan> {
 }
 
 function planRow(stored: StoredPlan, dates: PlanDates, today: string): PlanRow {
-  const { id, kind, name, currency, varies, automatic, every, day, notice, note } = stored
+  const { id, kind, name, currency, varies, automatic, aside, every, day, notice, note } = stored
   return {
     id,
     kind,
@@ -103,6 +103,7 @@ function planRow(stored: StoredPlan, dates: PlanDates, today: string): PlanRow {
     currency,
     varies,
     automatic,
+    aside,
     every,
     day,
     next: nextOpen(dates, today),
