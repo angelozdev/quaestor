@@ -10,6 +10,10 @@ export type DateRow = {
   currency: string
 }
 
+export type OwedDate = { due: string; paid: number; owed: number }
+
+export type DatedRate = Comparison['rates'][number] & { updated: string }
+
 export type ToPayRow = DateRow & { paid: number; aside: number; left: number }
 
 export type Available = {
@@ -18,6 +22,6 @@ export type Available = {
   payments: ToPayRow[]
   income: DateRow[]
   accounts: Comparison['accounts']
-  rates: { currency: string; rate: number; updated: string }[]
+  rates: DatedRate[]
   totals: Comparison['totals'] & { payments: number; available: number | null }
 }

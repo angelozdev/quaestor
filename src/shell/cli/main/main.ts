@@ -19,6 +19,7 @@ import { holdingListCommand } from '../commands/holding-list/holding-list.ts'
 import { movementListCommand } from '../commands/movement-list/movement-list.ts'
 import { movementWriteCommand } from '../commands/movement-write/movement-write.ts'
 import { planAddCommand } from '../commands/plan-add/plan-add.ts'
+import { planAheadCommand } from '../commands/plan-ahead/plan-ahead.ts'
 import { planAsideCommand } from '../commands/plan-aside/plan-aside.ts'
 import { planAvailableCommand } from '../commands/plan-available/plan-available.ts'
 import { planDueCommand } from '../commands/plan-due/plan-due.ts'
@@ -70,6 +71,7 @@ const COMMANDS: CliCommand[] = [
   planDueCommand,
   planMarkCommand,
   planAvailableCommand,
+  planAheadCommand,
   planQuotaCommand,
   planAsideCommand,
   planPoolCommand,

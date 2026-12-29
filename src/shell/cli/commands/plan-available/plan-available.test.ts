@@ -6,11 +6,11 @@ import { addAccount } from '../../../../../tests/support/books/books.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import {
   addPlan,
+  bankedCli,
   buying,
   markPlans,
   planCli,
   poolOf,
-  ratedPlanCli,
   setAsideFor,
 } from '../../../../../tests/support/plans/plans.ts'
 
@@ -42,12 +42,7 @@ async function available(cli: LedgerCli): Promise<Available> {
   return decode(stdout) as Available
 }
 
-async function banked(opening = '1000000') {
-  const cli = await ratedPlanCli(TODAY)
-  const bank = await addAccount(cli, 'Bank', 'COP', opening)
-  await poolOf(cli, bank)
-  return { cli, bank, on: (day: string) => planCli(day, cli.dataDir) }
-}
+const banked = (opening?: string) => bankedCli(TODAY, opening)
 
 describe('quaestor plan available', () => {
   it('what is still to pay this month is subtracted', async () => {

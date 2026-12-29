@@ -6,6 +6,7 @@ import {
   quotaOf,
   type AsideEntry,
   type AsideStep,
+  type Quota,
 } from '#core/plans'
 import { database } from '../../database/database.ts'
 import type { Store } from '../../database/database.types.ts'
@@ -40,9 +41,19 @@ export function paidOn({ dates, currency }: LoadedPlan, due: string): number {
     .reduce((sum, payment) => sum + Math.abs(payment.cents), 0)
 }
 
-function askedFor(plan: LoadedPlan, due: string, held: number, thisMonth: number, today: string) {
+export function quotaFor(
+  plan: LoadedPlan,
+  due: string,
+  held: number,
+  thisMonth: number,
+  today: string,
+): Quota {
   const expected = Math.max(plan.amount - paidOn(plan, due), 0)
-  const { missing, months, quota, pending } = quotaOf({ expected, held, thisMonth, due, today })
+  return quotaOf({ expected, held, thisMonth, due, today })
+}
+
+function askedFor(plan: LoadedPlan, due: string, held: number, thisMonth: number, today: string) {
+  const { missing, months, quota, pending } = quotaFor(plan, due, held, thisMonth, today)
   return {
     missing: amountOf(missing),
     months,

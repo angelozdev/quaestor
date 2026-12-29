@@ -1,3 +1,4 @@
+export { moneyAhead } from './ahead/ahead.ts'
 export { asideHistory, planQuotas, setAside, setMonthAside } from './asides/asides.ts'
 export { availableMoney } from './available/available.ts'
 export { dueDates, endPlan, insertPlan, listPlans, markDates, updatePlan } from './plans.ts'

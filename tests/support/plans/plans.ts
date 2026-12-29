@@ -1,5 +1,5 @@
 import { decode } from '@toon-format/toon'
-import { openBooks, spend, write } from '../books/books.ts'
+import { addAccount, openBooks, spend, write } from '../books/books.ts'
 import { ledgerCli } from '../ledger/ledger.ts'
 import type { LedgerCli } from '../ledger/ledger.types.ts'
 
@@ -90,4 +90,11 @@ export async function addPlan(cli: LedgerCli, name?: string, flags?: Flags): Pro
   const { code, stdout, stderr } = await cli.run(planArgv(name, flags))
   if (code !== 0) throw new Error(`plan add exited ${code}: ${stderr}`)
   return (decode(stdout) as { plan: { id: string } }).plan.id
+}
+
+export async function bankedCli(today: string, opening = '1000000') {
+  const cli = await ratedPlanCli(today)
+  const bank = await addAccount(cli, 'Bank', 'COP', opening)
+  await poolOf(cli, bank)
+  return { cli, bank, on: (day: string) => planCli(day, cli.dataDir) }
 }

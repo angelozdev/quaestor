@@ -15,7 +15,7 @@ the branch `affordability`; one reviewer reads the whole branch at the end.
 
 ## Slices
 
-- [ ] **1. `quaestor plan ahead <day>`.** What the plans alone say of that day. `src/shell/db/plans/ahead/`:
+- [x] **1. `quaestor plan ahead <day>`.** What the plans alone say of that day. `src/shell/db/plans/ahead/`:
   `projection.ts` walks one plan month by month (its quota is set aside, its dates are paid) and `ahead.ts` adds up
   accounts, income, payments and what is set aside. `owedDates` and the quota of a plan are shared with
   `plan available` and `plan quota`. Tests, through the command: income up to the day and payments up to the end of its

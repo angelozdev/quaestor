@@ -14,7 +14,8 @@ import { paidOn } from '../asides/asides.ts'
 import { isSetAsideFor, loadAsides } from '../asides/held.ts'
 import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { comparison, localTotal } from '../pool/pool.ts'
-import type { Available, DateRow, ToPayRow } from './available.types.ts'
+import type { Comparison } from '../pool/pool.types.ts'
+import type { Available, DatedRate, DateRow, OwedDate, ToPayRow } from './available.types.ts'
 
 function dateRow(plan: LoadedPlan, due: string, today: string): DateRow {
   const { id, name, amount, currency, dates } = plan
@@ -34,7 +35,7 @@ function incomeRows(plan: LoadedPlan, today: string, until: string): DateRow[] {
     .map((due) => dateRow(plan, due, today))
 }
 
-function owedDates(plan: LoadedPlan, today: string, until: string) {
+export function owedDates(plan: LoadedPlan, today: string, until: string): OwedDate[] {
   const askedFor = isSetAsideFor(plan) ? asideDate(plan.dates, today) : null
   return datesBetween(plan.dates, null, until)
     .filter((due) => due === askedFor || isOpen(plan.dates, due, today))
@@ -61,6 +62,14 @@ function byDue(a: DateRow, b: DateRow): number {
   return a.due.localeCompare(b.due)
 }
 
+export function datedRates(store: Store, rates: Comparison['rates']): DatedRate[] {
+  const setAt = ratesSetAt(store)
+  return rates.map((rate) => ({
+    ...rate,
+    updated: localDay(new Date(setAt.get(rate.currency)!)),
+  }))
+}
+
 export function availableMoney(store: Store, today: string): Available {
   const until = monthEnd(today)
   const plans = [...loadPlans(store).values()]
@@ -75,7 +84,6 @@ export function availableMoney(store: Store, today: string): Available {
     .toSorted(byDue)
   const toPay = payments.map(({ currency, left }) => ({ currency, cents: centsOf(String(left)) }))
   const { accounts, rates, totals } = comparison(store, held, toPay)
-  const setAt = ratesSetAt(store)
   const total = localTotal(toPay, listRates(store))
   return {
     today,
@@ -83,10 +91,7 @@ export function availableMoney(store: Store, today: string): Available {
     payments,
     income,
     accounts,
-    rates: rates.map((rate) => ({
-      ...rate,
-      updated: localDay(new Date(setAt.get(rate.currency)!)),
-    })),
+    rates: datedRates(store, rates),
     totals: {
       ...totals,
       payments: amountOf(total),
