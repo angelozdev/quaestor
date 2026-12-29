@@ -59,7 +59,7 @@ Decided by Angelo on 2026-12-28: setting aside is planning, and what is real is 
   (Claude's call).
 - Whether a plan repeats never changes: `--every` on one that happens once is refused as
   `invalid_plan`, and a new plan is created instead. `--month-end` with `--once` is refused as
-  `invalid_input` (Claude's calls).
+  `invalid_input`, and on an edit of one that happens once as `invalid_plan` (Claude's calls).
 - `every` prints as `null`.
 
 ## Which plans

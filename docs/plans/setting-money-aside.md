@@ -205,8 +205,8 @@ error:
   message: no rate for USD; set one with quaestor rate set
 ```
 
-The other `invalid_plan` messages: `nothing is set aside for an income` and `a plan that happens once has no
-frequency`. `plan pool` with an unknown or an archived account, and `plan history` with an unknown plan, give the
+The other `invalid_plan` messages: `nothing is set aside for an income`, `a plan that happens once has no
+frequency` and `a plan that happens once has no month end`. `plan pool` with an unknown or an archived account, and `plan history` with an unknown plan, give the
 existing `not_found` and `archived`.
 
 Input refusals, exit 1, `invalid_input`:
