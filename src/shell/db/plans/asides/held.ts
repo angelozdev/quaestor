@@ -75,13 +75,9 @@ export function loadAsides(store: Store): Asides {
   )
   const currencies = new Map(stored.map(({ plan, currency }) => [plan, currency]))
   const ended = new Set(stored.filter(({ endedAt }) => endedAt !== null).map(({ plan }) => plan))
-  const held = new Map(
-    runningSteps(steps, currencies).map(({ plan, balance }) => [
-      plan,
-      ended.has(plan) ? 0 : balance,
-    ]),
-  )
-  return { steps, held }
+  const running = runningSteps(steps, currencies)
+  const held = new Map(running.map(({ plan, balance }) => [plan, ended.has(plan) ? 0 : balance]))
+  return { steps: running, held }
 }
 
 export function isSetAsideFor({ aside, endedAt }: { aside: boolean; endedAt: string | null }) {

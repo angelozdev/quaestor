@@ -1,4 +1,4 @@
-import { LOCAL_CURRENCY, RefusedWriteError, amountOf } from '#core/ledger'
+import { LOCAL_CURRENCY, NotFoundError, RefusedWriteError, amountOf } from '#core/ledger'
 import {
   asideDate,
   checkEntries,
@@ -13,7 +13,7 @@ import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { comparison, freeMoney } from '../pool/pool.ts'
 import type { Comparison } from '../pool/pool.types.ts'
 import { planAsides } from './asides.schema.ts'
-import type { AsideRow, FreeChange, QuotaRow } from './asides.types.ts'
+import type { AsideRow, FreeChange, HistoryRow, QuotaRow } from './asides.types.ts'
 import { asideRows, isSetAsideFor, loadAsides } from './held.ts'
 
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
@@ -78,6 +78,25 @@ export function planQuotas(
     )
     .toSorted(byDue)
   return { today, plans, ...comparison(store) }
+}
+
+export function asideHistory(
+  store: Store,
+  plan: string,
+): { plan: string; name: string; currency: string; steps: HistoryRow[] } {
+  const found = loadPlans(store).get(plan)
+  if (found === undefined) throw new NotFoundError('plan', plan)
+  const steps = loadAsides(store)
+    .steps.filter((step) => step.plan === plan)
+    .map(({ at, kind, cents, currency, movement, balance }) => ({
+      recorded: localDay(new Date(at)),
+      kind,
+      amount: amountOf(cents),
+      currency,
+      movement,
+      balance: amountOf(balance),
+    }))
+  return { plan, name: found.name, currency: found.currency, steps }
 }
 
 function freeChange(before: number | null, after: number | null): FreeChange | null {

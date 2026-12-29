@@ -23,6 +23,7 @@ import { planAsideCommand } from '../commands/plan-aside/plan-aside.ts'
 import { planDueCommand } from '../commands/plan-due/plan-due.ts'
 import { planEditCommand } from '../commands/plan-edit/plan-edit.ts'
 import { planEndCommand } from '../commands/plan-end/plan-end.ts'
+import { planHistoryCommand } from '../commands/plan-history/plan-history.ts'
 import { planListCommand } from '../commands/plan-list/plan-list.ts'
 import { planMarkCommand } from '../commands/plan-mark/plan-mark.ts'
 import { planPoolCommand } from '../commands/plan-pool/plan-pool.ts'
@@ -70,6 +71,7 @@ const COMMANDS: CliCommand[] = [
   planQuotaCommand,
   planAsideCommand,
   planPoolCommand,
+  planHistoryCommand,
 ]
 
 const COMMAND_NAMES = [...new Set(COMMANDS.map((command) => command.group ?? command.name))]

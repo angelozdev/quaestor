@@ -1,6 +1,15 @@
 import type { AsideStep } from '#core/plans'
 
-export type Asides = { steps: AsideStep[]; held: Map<string, number> }
+export type Asides = { steps: (AsideStep & { balance: number })[]; held: Map<string, number> }
+
+export type HistoryRow = {
+  recorded: string
+  kind: AsideStep['kind']
+  amount: number
+  currency: string
+  movement: string | null
+  balance: number
+}
 
 export type AsideRow = {
   plan: string
