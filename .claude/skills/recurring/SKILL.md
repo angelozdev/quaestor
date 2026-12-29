@@ -50,7 +50,7 @@ quaestor plan add Camera --kind occasion --amount 300 --currency USD --once --ne
 - `--month-end` means the last day of every month. When `--next` is the last day of its month, ask which he means: the last day, or that day number.
 - A plan takes exactly one of `--every` and `--once`, and never changes from one to the other: create a new plan instead.
 - `--once` is for what happens once, such as a camera (an `occasion`, when nobody charges for it). It always has a date, even an approximate one, which can move at any time, also when overdue or partly paid; a skipped one is reopened first. It takes no `--month-end` and prints `every: null`.
-- `--aside` sets money aside for a charge or an occasion, month by month (`setting-aside`). Ask whether he wants it when a new plan is not monthly; never propose it for a monthly one.
+- `--aside` sets money aside for a charge or an occasion, month by month (`setting-aside`). Ask whether he wants it when a new plan is not monthly; never propose it for a monthly one. Each month sets itself aside from the next one on: when he chooses a plan, propose its `pending` of this month (`setting-aside`).
 - A present is one plan per person, such as "Christmas: Lucía", or one plan for everybody if Angelo prefers it.
 
 ## Changing and ending

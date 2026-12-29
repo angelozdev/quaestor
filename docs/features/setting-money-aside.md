@@ -284,7 +284,7 @@ steps[4]{recorded,kind,amount,currency,movement,balance}:
 
 ## The skills
 
-- A new skill, `setting-aside`: "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo
+- A skill, `setting-aside`: "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo
   libre", "saca lo de la cámara", "pasa 50 del seguro a Navidad". It shows one list with the proposal for
   each thing, Angelo changes what he wants, and one yes writes it.
 - It proposes what is `pending` of each plan when the month was `short`, or for a plan chosen in the middle of a

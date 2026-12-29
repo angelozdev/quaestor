@@ -1,11 +1,11 @@
 ---
 name: setting-aside
-description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad". Proposes what is pending this month, and writes through the installed quaestor CLI only after his yes.
+description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad", or when Quaestor's line on opening Claude says that the month was not set aside. Each month sets itself aside; every other write goes through the installed quaestor CLI only after his yes.
 ---
 
 # setting-aside
 
-Angelo puts part of a plan's amount aside month by month, so that it is there on the day. It is only planning: no money moves and no movement is recorded. "Aparta 50" is never a transfer. The `recurring` skill has the rules of plans, also which ones take `--aside`. Talk to Angelo in Spanish.
+Part of a plan's amount is set aside month by month, so that it is there on the day. Each month sets itself aside, and Angelo adds, takes out or moves what he wants. It is only planning: no money moves and no movement is recorded. "Aparta 50" is never a transfer. The `recurring` skill has the rules of plans, also which ones take `--aside`. Talk to Angelo in Spanish.
 
 ## How to call quaestor
 
@@ -14,7 +14,7 @@ As in "How to call quaestor" of the `recurring` skill: the installed `quaestor`,
 ## Rules
 
 - One question per message. Wait for the answer before the next.
-- No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`; if he changes anything, dry run again.
+- No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`; if he changes anything, dry run again. `plan aside --pending` is the only exception: he decided that each month sets itself aside.
 - The only totals of several plans you give are those `plan quota` prints.
 - `free` is what is left of the chosen accounts after what is set aside. It is not money available to spend: the bills to come are not taken out of it. Say so when you give it.
 - A negative `free` means more is set aside than there is. Nothing refuses it: when it is negative before or after a write, tell him and ask what to lower.
@@ -32,8 +32,21 @@ quaestor plan history w5ns
 
 ## This month
 
-1. `quaestor plan quota`. With `accounts: []`, first choose [the list](#the-list-of-accounts). For an occasion whose day has gone by, look for a payment still to take out ("What a mark takes" of the `recurring` skill).
-2. Dry run with the `pending` of each plan, leaving out those at 0 or `null`. With nothing pending, say so.
+```sh
+quaestor plan aside --pending
+```
+
+It sets aside what is `pending` of every plan, once a month: a month that has any entry is left as it is. A hook runs it when Claude is opened in this repo, and its line says what happened. Run it yourself, with no question, before the first other entry of a conversation, which may be open since last month, and when he says "aparta lo de este mes". Then its `outcome`:
+
+- `done`: tell him what was set aside for each plan, and `free`.
+- `already` or `nothing`: say that the month is done. If he asked to set money aside and `plan quota` shows a `pending` above 0, such as a plan chosen this month, propose it [by hand](#by-hand).
+- `short`: nothing was set aside, because `free` would be `after`, below zero. Show him the plans with what each asks for, and `free`, and ask how much to set aside. What he says is written [by hand](#by-hand) and is the month's. If he wants nothing now, leave it: it is set aside by itself when there is enough.
+- `no_accounts`: choose [the list](#the-list-of-accounts) and run it again.
+
+## By hand
+
+1. `quaestor plan quota`.
+2. Dry run with what he asked for, or with the `pending` of each plan, leaving out those at 0 or `null`.
 
    ```sh
    quaestor plan aside --dry-run <<'JSON'

@@ -129,7 +129,7 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
 - Read what came twice and each `unusual` amount in the output of `plan mark`: its `dates`, and its `payments`, which list every movement of those dates, earlier ones included. For a fixed unusual one, ask whether it has a new value. A date already done is seen with a `plan due --from … --to …` range around the recorded rows.
 - `plan due` alone answers what he still has to pay or see: after every recording, tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included.
 - Then compare the calendar with `plan list --all`, as in "Comparing with the calendar" of the `recurring` skill.
-- When any plan of `plan list` has `aside`, run `quaestor plan quota` after every recording: ordinary spending can leave more set aside than there is. Tell him only a negative `free`.
+- When any plan of `plan list` has `aside`, run `quaestor plan quota` after every recording: ordinary spending can leave more set aside than there is. Tell him only a negative `free`. For an occasion whose day has gone by, look also for a payment still to take out ("What a mark takes" of the `recurring` skill).
 
 ## Amounts
 
