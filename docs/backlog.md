@@ -6,10 +6,7 @@ is built; nothing here inherits a rule from the legacy app.
 
 ## 1. Setting money aside
 
-Built on `docs/features/recurring.md`, and rethought in its own conversation. What Angelo said on 2026-12-28: the
-money for a payment is put aside month by month, so that it is ready when the day comes. It covers
-what repeats less often than every month, and things bought once, such as a camera, or a new phone
-every four years. What is real stays apart from plans and budgets here too.
+Designed in `docs/features/setting-money-aside.md`.
 
 ## 2. Next features
 
