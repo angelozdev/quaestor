@@ -24,6 +24,8 @@ import type { MixedMove, Report } from '../../../../../tests/support/reports/rep
 
 const OCTOBER = ['2026-10-01', '2026-10-31'] as const
 
+const FIFTY_REPORTS_TIMEOUT_MS = 30_000
+
 function totalsOf(stdout: string): Record<string, number> {
   const { totals } = decode(stdout) as Report
   return Object.fromEntries(totals.map(({ line, total }) => [line, total]))
@@ -183,25 +185,29 @@ categories[2]{id,group,emoji,name,total}:
     expect(after).toEqual(before)
   })
 
-  it('no buy or sale changes a report, for any buys and sales', async () => {
-    await fc.assert(
-      fc.asyncProperty(mixedMoves({ min: 10, max: 10 }), tradeMoves(), async (moves, trades) => {
-        const books = await reportBooks()
-        await addTitle(books.cli)
-        await recordMixed(books, moves)
-        await books.cli.run(['rate', 'set', 'USD', '4000'])
-        const before = await report(books.cli, ...OCTOBER)
+  it(
+    'no buy or sale changes a report, for any buys and sales',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(mixedMoves({ min: 10, max: 10 }), tradeMoves(), async (moves, trades) => {
+          const books = await reportBooks()
+          await addTitle(books.cli)
+          await recordMixed(books, moves)
+          await books.cli.run(['rate', 'set', 'USD', '4000'])
+          const before = await report(books.cli, ...OCTOBER)
 
-        const traded = await recordTrades(books, trades)
-        const after = await report(books.cli, ...OCTOBER)
+          const traded = await recordTrades(books, trades)
+          const after = await report(books.cli, ...OCTOBER)
 
-        expect(before.code).toBe(0)
-        expect(traded.code).toBe(0)
-        expect(after).toEqual(before)
-      }),
-      { numRuns: 50 },
-    )
-  })
+          expect(before.code).toBe(0)
+          expect(traded.code).toBe(0)
+          expect(after).toEqual(before)
+        }),
+        { numRuns: 50 },
+      )
+    },
+    FIFTY_REPORTS_TIMEOUT_MS,
+  )
 
   it('an opening balance is never spending or income', async () => {
     const books = await reportBooks()
