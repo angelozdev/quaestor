@@ -24,6 +24,7 @@ spending; and a credit card's cut and payment dates.
 - Money that has not arrived counted as available.
 - A payment subtracted twice: once as set aside and again as a payment to come.
 - An overdue payment left out.
+- A figure at an old rate, and nobody saying so.
 - Any write by the command: it only reads.
 
 ## The figure
@@ -49,8 +50,9 @@ to pay this month.
   it explains a low figure (Claude's call).
 - Everyday spending is not subtracted: groceries come out of what is available (Claude's call).
 - It can be negative: there is not enough for what is still to pay. Claude says so.
-- Everything is converted to COP with the rate the reports use, and the rate is shown. A currency with
-  no rate is refused as `missing_rate`.
+- Everything is converted to COP with the rate the reports use, and the rate is shown with the day it was
+  set, because it does not follow the market and most of the money can be in another currency. A currency
+  with no rate is refused as `missing_rate`.
 - With no account chosen, `accounts` is empty, and `accounts`, `free` and `available` of the totals are
   `null`.
 
@@ -72,8 +74,8 @@ income[1]{plan,name,due,status,expected,currency}:
 accounts[2]{account,name,currency,balance}:
   b7rt,Bank,COP,900000
   d2xm,Dollars,USD,250
-rates[1]{currency,rate}:
-  USD,4000
+rates[1]{currency,rate,updated}:
+  USD,4000,2027-01-04
 totals:
   currency: COP
   accounts: 1900000
@@ -89,7 +91,11 @@ The tax costs 300,000 and 250,000 are set aside for it, so only 50,000 are subtr
 
 - `setting-aside` answers "cuánto tengo disponible" and "cuánto tengo libre" with `available`. `free` is
   used only to talk about setting money aside (Claude's call).
-- Claude gives the figure first, then what was subtracted, the rate, and any income still to come.
+- Claude gives the figure first, then what was subtracted, the rate with its day, and any income still to
+  come.
+- When the rate was set more than 7 days ago, Claude looks up the official one (TRM) and proposes to set it.
+  It is set only after Angelo's yes, and Claude says that the COP totals of past months change with it.
+  `quaestor` itself still fetches nothing from outside (Claude's calls).
 - It runs `plan aside --pending` before it answers, so that a conversation open since last month does not
   show as available what this month sets aside (Claude's call).
 
