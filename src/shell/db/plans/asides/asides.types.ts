@@ -21,6 +21,13 @@ export type AsideRow = {
 
 export type FreeChange = { currency: 'COP'; before: number; after: number }
 
+export type AsideChange = { plans: AsideRow[]; free: FreeChange | null }
+
+export type MonthAside = {
+  month: string
+  outcome: 'done' | 'already' | 'nothing' | 'short' | 'no_accounts'
+} & AsideChange
+
 export type QuotaRow = {
   plan: string
   name: string

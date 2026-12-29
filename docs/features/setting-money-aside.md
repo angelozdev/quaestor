@@ -1,6 +1,6 @@
 # Setting money aside
 
-Status: released on 2026-12-28. The month that sets itself aside is designed, not approved and not built.
+Status: released on 2026-12-28. The month that sets itself aside: approved by Angelo that day, not built yet.
 
 ## Why
 
@@ -167,6 +167,7 @@ He sees one line, once a month, with no amounts, because it can show while he sh
 |---|---|
 | It was set aside | `Quaestor: aparté lo de febrero para 2 planes.` |
 | It would leave `free` below zero | `Quaestor: no alcanza para apartar lo de febrero. Dime cuánto apartar.` |
+| No account is chosen | `Quaestor: no aparté lo de febrero. Falta elegir las cuentas.` |
 | Already done, or nothing pending | none |
 | `quaestor` failed | `Quaestor: el apartado automático no está funcionando.` |
 
@@ -211,7 +212,8 @@ Decided by Angelo on 2026-12-28.
 - `quaestor plan aside --pending`, with `--dry-run`: the month's, with nothing on stdin. It gives the `month`, the
   `outcome`, the plans and `free`. `outcome` is `done`; `already`, when the month has an entry; `nothing`, when no
   plan has anything pending; `short`, when `free` would be below zero, with what it would have been; or
-  `no_accounts`. Only `done` writes, and all of them exit 0.
+  `no_accounts`. Only `done` writes, and all of them exit 0. `plans` is empty and `free` is `null` but in `done` and
+  `short`.
 - `quaestor plan pool <account>...`, with `--dry-run`: replaces the whole list of accounts and shows it
   before and after. An unknown account is `not_found` and an archived one `archived`.
 - `quaestor plan history <code>`: each step of a plan in the order they count, with what it held after

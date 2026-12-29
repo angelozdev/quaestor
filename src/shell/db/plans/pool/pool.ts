@@ -12,6 +12,7 @@ import { listAccounts } from '../../accounts/accounts.ts'
 import { database } from '../../database/database.ts'
 import type { Store } from '../../database/database.types.ts'
 import { listRates } from '../../rates/rates.ts'
+import type { Asides } from '../asides/asides.types.ts'
 import { isSetAsideFor, loadAsides } from '../asides/held.ts'
 import { loadPlans } from '../plans.ts'
 import { planPool } from './pool.schema.ts'
@@ -54,8 +55,7 @@ export function setPool(
   return { before, after: poolRows(store) }
 }
 
-function heldByPlans(store: Store): Money[] {
-  const { held } = loadAsides(store)
+function heldByPlans(store: Store, held: Asides['held']): Money[] {
   return [...loadPlans(store).values()]
     .filter(isSetAsideFor)
     .map(({ id, currency }) => ({ currency, cents: held.get(id) ?? 0 }))
@@ -81,16 +81,16 @@ function localTotal(money: Money[], rates: Map<string, number>): number {
   )
 }
 
-export function comparison(store: Store): Comparison {
+export function comparison(store: Store, aside = loadAsides(store).held): Comparison {
   const accounts = poolRows(store)
   const balances = accounts.map(({ currency, balance }) => ({
     currency,
     cents: centsOf(String(balance)),
   }))
-  const held = heldByPlans(store)
+  const held = heldByPlans(store, aside)
   const rates = listRates(store)
   const currencies = currenciesToConvert([...balances, ...held], rates)
-  const aside = localTotal(held, rates)
+  const total = localTotal(held, rates)
   const inAccounts = accounts.length === 0 ? null : localTotal(balances, rates)
   return {
     accounts,
@@ -98,12 +98,12 @@ export function comparison(store: Store): Comparison {
     totals: {
       currency: LOCAL_CURRENCY,
       accounts: inAccounts === null ? null : amountOf(inAccounts),
-      aside: amountOf(aside),
-      free: inAccounts === null ? null : amountOf(addCents(inAccounts, -aside)),
+      aside: amountOf(total),
+      free: inAccounts === null ? null : amountOf(addCents(inAccounts, -total)),
     },
   }
 }
 
-export function freeMoney(store: Store): number | null {
-  return poolRows(store).length === 0 ? null : comparison(store).totals.free
+export function freeMoney(store: Store, held?: Asides['held']): number | null {
+  return poolRows(store).length === 0 ? null : comparison(store, held).totals.free
 }

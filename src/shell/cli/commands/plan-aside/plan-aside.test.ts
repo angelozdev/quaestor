@@ -1,4 +1,5 @@
 import { decode, encode } from '@toon-format/toon'
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
   addPlan,
@@ -12,9 +13,11 @@ import { addAccount } from '../../../../../tests/support/books/books.ts'
 import { ledgerCli } from '../../../../../tests/support/ledger/ledger.ts'
 import type { LedgerCli } from '../../../../../tests/support/ledger/ledger.types.ts'
 import { invalidInput, refused } from '../../../../../tests/support/refusals/refusals.ts'
-import { expectWrite } from '../../../../../tests/support/writes/writes.ts'
+import { expectWrite, written } from '../../../../../tests/support/writes/writes.ts'
 
 const TODAY = '2027-01-08'
+
+const FIFTY_MONTHS_TIMEOUT_MS = 30_000
 
 const INSURANCE = { amount: '1200', every: '12', next: '2027-06-10', aside: true } as const
 
@@ -262,3 +265,187 @@ describe('quaestor plan aside', () => {
     expect(run).toEqual({ code: 1, stdout: '', stderr: invalidInput(issue) })
   })
 })
+
+function monthAside(cli: LedgerCli, ...flags: string[]) {
+  return cli.run(['plan', 'aside', '--pending', ...flags])
+}
+
+function untouched(month: string, outcome: string) {
+  return { month, outcome, plans: [], free: null }
+}
+
+async function twoPlans(balance: string) {
+  const { cli, insurance } = await insured()
+  const birthday = await addPlan(cli, 'Birthday', BIRTHDAY)
+  await poolOf(cli, await addAccount(cli, 'Bank', 'COP', balance))
+  return { cli, insurance, birthday }
+}
+
+describe('quaestor plan aside --pending', () => {
+  it('a month sets aside what is pending of every plan', async () => {
+    const { cli, insurance, birthday } = await twoPlans('2000000')
+
+    const run = await monthAside(cli)
+
+    expect(run).toEqual(
+      written({
+        month: '2027-01',
+        outcome: 'done',
+        plans: [row(birthday, 'Birthday', 0, 150), row(insurance, 'Car insurance', 0, 200)],
+        free: { currency: 'COP', before: 2000000, after: 600000 },
+      }),
+    )
+    expect(await quotas(cli)).toMatchObject([
+      { aside: 150, pending: 0 },
+      { aside: 200, pending: 0 },
+    ])
+  })
+
+  it('a month is set aside once, also after taking out', async () => {
+    const { cli, insurance } = await twoPlans('2000000')
+    await monthAside(cli)
+    await setAsideFor(cli, [insurance, '-50'])
+
+    const run = await monthAside(cli)
+
+    expect(run).toEqual(written(untouched('2027-01', 'already')))
+    expect(await quotas(cli)).toMatchObject([{ aside: 150 }, { aside: 150, pending: 50 }])
+  })
+
+  it('the next month is set aside again', async () => {
+    const { cli, insurance, birthday } = await twoPlans('4000000')
+    await monthAside(cli)
+    await setAsideFor(cli, [insurance, '-50'])
+
+    const run = await monthAside(planCli('2027-02-10', cli.dataDir))
+
+    expectWrite(run, false, {
+      month: '2027-02',
+      outcome: 'done',
+      plans: [row(birthday, 'Birthday', 150, 300), row(insurance, 'Car insurance', 150, 360)],
+      free: { currency: 'COP', before: 2800000, after: 1360000 },
+    })
+  })
+
+  it('the last evening of a month is of that month', async () => {
+    const { cli } = await twoPlans('4000000')
+    const lastNight = ledgerCli({
+      clock: () => new Date(2027, 0, 31, 23, 30),
+      dataDir: cli.dataDir,
+    })
+
+    const january = await monthAside(lastNight)
+    const february = await monthAside(planCli('2027-02-01', cli.dataDir))
+
+    expect(decode(january.stdout)).toMatchObject({ month: '2027-01', outcome: 'done' })
+    expect(decode(february.stdout)).toMatchObject({ month: '2027-02', outcome: 'done' })
+  })
+
+  it('a month with an entry by hand is left as it is', async () => {
+    const { cli, insurance } = await twoPlans('2000000')
+    await setAsideFor(cli, [insurance, '30'])
+
+    expectWrite(await monthAside(cli), false, untouched('2027-01', 'already'))
+    expect(await quotas(cli)).toMatchObject([{ aside: 0 }, { aside: 30 }])
+  })
+
+  it('free may reach zero', async () => {
+    const { cli } = await twoPlans('1400000')
+
+    expect(decode((await monthAside(cli)).stdout)).toMatchObject({
+      outcome: 'done',
+      free: { before: 1400000, after: 0 },
+    })
+  })
+
+  it('nothing is set aside when free would be below zero, until there is enough', async () => {
+    const { cli, insurance, birthday } = await twoPlans('1399999.99')
+
+    const short = await monthAside(cli)
+    const held = await quotas(cli)
+    const bank = decode((await cli.run(['account', 'list'])).stdout) as {
+      accounts: { id: string }[]
+    }
+    await poolOf(cli, bank.accounts[0]!.id, await addAccount(cli, 'Savings', 'COP', '1000'))
+    const enough = await monthAside(cli)
+
+    expectWrite(short, false, {
+      month: '2027-01',
+      outcome: 'short',
+      plans: [row(birthday, 'Birthday', 0, 150), row(insurance, 'Car insurance', 0, 200)],
+      free: { currency: 'COP', before: 1399999.99, after: -0.01 },
+    })
+    expect(held).toMatchObject([{ aside: 0 }, { aside: 0 }])
+    expect(decode(enough.stdout)).toMatchObject({ outcome: 'done', free: { after: 999.99 } })
+  })
+
+  it('what he says when there is not enough is the month', async () => {
+    const { cli, birthday } = await twoPlans('700000')
+    await monthAside(cli)
+    await setAsideFor(cli, [birthday, '150'])
+
+    expectWrite(await monthAside(cli), false, untouched('2027-01', 'already'))
+  })
+
+  it('with no account chosen nothing is set aside', async () => {
+    const { cli } = await insured()
+
+    expectWrite(await monthAside(cli), false, untouched('2027-01', 'no_accounts'))
+    expect(await quotas(cli)).toMatchObject([{ aside: 0 }])
+  })
+
+  it('nothing pending sets nothing aside', async () => {
+    const cli = await ratedPlanCli(TODAY)
+    const camera = await addPlan(cli, 'Camera', { ...BIRTHDAY, every: undefined, once: true })
+    const skipped = await addPlan(cli, 'Trip', { ...BIRTHDAY, every: undefined, once: true })
+    await setAsideFor(cli, [camera, '300'])
+    await cli.run(
+      ['plan', 'mark'],
+      JSON.stringify({ skip: [{ plan: skipped, due: '2027-02-10' }] }),
+    )
+
+    const run = await monthAside(planCli('2027-02-01', cli.dataDir))
+
+    expectWrite(run, false, untouched('2027-02', 'nothing'))
+  })
+
+  it('--dry-run on plan aside --pending writes nothing', async () => {
+    const { cli } = await twoPlans('2000000')
+
+    const run = await monthAside(cli, '--dry-run')
+
+    expect(decode(run.stdout)).toMatchObject({ dryRun: true, outcome: 'done' })
+    expect(await quotas(cli)).toMatchObject([{ aside: 0 }, { aside: 0 }])
+  })
+
+  it(
+    'for any money and plans, all is set aside with free not below zero, or nothing is',
+    async () => {
+      const amounts = fc.array(fc.integer({ min: 1, max: 5000 }), { minLength: 1, maxLength: 3 })
+      await fc.assert(
+        fc.asyncProperty(fc.integer({ min: 0, max: 20_000_000 }), amounts, async (cop, costs) => {
+          const cli = await ratedPlanCli(TODAY)
+          for (const [index, cost] of costs.entries())
+            await addPlan(cli, `Plan ${index}`, { ...INSURANCE, amount: String(cost) })
+          await poolOf(cli, await addAccount(cli, 'Bank', 'COP', String(cop)))
+          const pending = (await quotas(cli)).map((plan) => Number(plan.pending))
+          const cost = pending.reduce((sum, amount) => sum + Math.round(amount * 100) * 40, 0)
+
+          const run = await monthAside(cli)
+
+          const { stdout } = await cli.run(['plan', 'quota'])
+          const { plans, totals } = decode(stdout) as Quotas
+          expect(run.code).toBe(0)
+          expect(totals.free).toBeGreaterThanOrEqual(0)
+          expect(plans.map(({ aside }) => aside)).toEqual(
+            cost <= cop ? pending : pending.map(() => 0),
+          )
+        }),
+        { numRuns: 50 },
+      )
+    },
+    FIFTY_MONTHS_TIMEOUT_MS,
+  )
+})
+
+type Quotas = { plans: { aside: number }[]; totals: { free: number } }

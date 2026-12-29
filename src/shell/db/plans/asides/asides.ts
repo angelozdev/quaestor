@@ -1,4 +1,4 @@
-import { LOCAL_CURRENCY, NotFoundError, RefusedWriteError, amountOf } from '#core/ledger'
+import { LOCAL_CURRENCY, NotFoundError, RefusedWriteError, amountOf, centsOf } from '#core/ledger'
 import {
   asideDate,
   checkEntries,
@@ -13,18 +13,22 @@ import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { comparison, freeMoney } from '../pool/pool.ts'
 import type { Comparison } from '../pool/pool.types.ts'
 import { planAsides } from './asides.schema.ts'
-import type { AsideRow, FreeChange, HistoryRow, QuotaRow } from './asides.types.ts'
+import type { AsideChange, FreeChange, HistoryRow, MonthAside, QuotaRow } from './asides.types.ts'
 import { asideRows, isSetAsideFor, loadAsides } from './held.ts'
 
+function monthOf(day: string): string {
+  return day.slice(0, 7)
+}
+
+function entriesOf(steps: AsideStep[], month: string): AsideStep[] {
+  return steps.filter(
+    (step) => step.movement === null && monthOf(localDay(new Date(step.at))) === month,
+  )
+}
+
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
-  const month = today.slice(0, 7)
-  return steps
-    .filter(
-      (step) =>
-        step.plan === plan &&
-        step.movement === null &&
-        localDay(new Date(step.at)).startsWith(month),
-    )
+  return entriesOf(steps, monthOf(today))
+    .filter((step) => step.plan === plan)
     .reduce((sum, step) => sum + step.cents, 0)
 }
 
@@ -103,11 +107,7 @@ function freeChange(before: number | null, after: number | null): FreeChange | n
   return before === null || after === null ? null : { currency: LOCAL_CURRENCY, before, after }
 }
 
-export function setAside(
-  store: Store,
-  entries: AsideEntry[],
-  now: Date,
-): { plans: AsideRow[]; free: FreeChange | null } {
+export function setAside(store: Store, entries: AsideEntry[], now: Date): AsideChange {
   const stored = loadPlans(store)
   const { held } = loadAsides(store)
   const problems = checkEntries(
@@ -135,4 +135,43 @@ export function setAside(
     ),
     free: freeChange(free, freeMoney(store)),
   }
+}
+
+function pendingEntries(plans: QuotaRow[]): AsideEntry[] {
+  return plans
+    .map(({ plan, pending }) => ({ plan, cents: centsOf(String(pending ?? 0)) }))
+    .filter(({ cents }) => cents > 0)
+}
+
+function changeIf(store: Store, entries: AsideEntry[]): AsideChange {
+  const { held } = loadAsides(store)
+  const after = new Map(held)
+  for (const { plan, cents } of entries) after.set(plan, (after.get(plan) ?? 0) + cents)
+  const stored = loadPlans(store)
+  return {
+    plans: asideRows(
+      entries.map(({ plan }) => stored.get(plan)!),
+      held,
+      after,
+    ),
+    free: freeChange(freeMoney(store, held), freeMoney(store, after)),
+  }
+}
+
+export function setMonthAside(store: Store, now: Date): MonthAside {
+  const today = localDay(now)
+  const month = monthOf(today)
+  const untouched = (outcome: MonthAside['outcome']): MonthAside => ({
+    month,
+    outcome,
+    plans: [],
+    free: null,
+  })
+  if (entriesOf(loadAsides(store).steps, month).length > 0) return untouched('already')
+  const entries = pendingEntries(planQuotas(store, today).plans)
+  if (entries.length === 0) return untouched('nothing')
+  const change = changeIf(store, entries)
+  if (change.free === null) return untouched('no_accounts')
+  if (change.free.after < 0) return { month, outcome: 'short', ...change }
+  return { month, outcome: 'done', ...setAside(store, entries, now) }
 }
