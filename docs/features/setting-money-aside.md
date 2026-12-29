@@ -1,6 +1,6 @@
 # Setting money aside
 
-Status: released on 2026-12-28. The month that sets itself aside: approved by Angelo that day and built, not released yet.
+Status: released on 2026-12-28, with the month that sets itself aside.
 
 ## Why
 

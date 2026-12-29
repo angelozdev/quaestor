@@ -4,11 +4,7 @@ Only what is still to do, in order. A finished item is deleted; git keeps the
 history. Each feature is rethought from scratch in its own conversation before it
 is built; nothing here inherits a rule from the legacy app.
 
-## 1. The month sets itself aside
-
-Designed in `docs/features/setting-money-aside.md`.
-
-## 2. Next features
+## 1. Next features
 
 Rethought one at a time once recording works, in an order chosen then. What Angelo
 said he will ask Claude:
