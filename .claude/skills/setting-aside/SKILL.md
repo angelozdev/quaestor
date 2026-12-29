@@ -28,11 +28,11 @@ quaestor plan history w5ns
 
 - `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro" and "cuánto tengo libre". A skipped plan that happens once has `due`, `missing`, `months`, `quota` and `pending` `null`.
 - `accounts` is the list it compares with and `totals.free` what is left, in COP at the `rates` shown: name the rate.
-- `plan history` gives each step of one plan: `aside`, `taken` and `payment`, with what it held after.
+- `plan history` gives each step of one plan: `aside`, `taken` and `payment`, with what it held after. An ended plan holds 0, whatever its last step shows.
 
 ## This month
 
-1. `quaestor plan quota`. With `accounts: []`, first choose [the list](#the-list-of-accounts).
+1. `quaestor plan quota`. With `accounts: []`, first choose [the list](#the-list-of-accounts). For an occasion whose day has gone by, look for a payment still to take out ("What a mark takes" of the `recurring` skill).
 2. Dry run with the `pending` of each plan, leaving out those at 0 or `null`. With nothing pending, say so.
 
    ```sh

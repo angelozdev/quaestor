@@ -113,6 +113,7 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
 ```
 
 - Match rows to dates by the plan's name, `note`, amount and direction. `plan due` has every overdue date; a range around the rows' dates also has occasions that passed and dates paid early. Ask when unsure.
+- A shop's name does not say what a present was for. Once per session, when there are new purchases and `plan quota` shows an `aside` above 0 for an occasion or a plan that happens once (`kind` and `every` of `plan list`), ask before the review of step 7, in one message naming those plans, never row by row: "¿Alguna de estas compras fue para Navidad o la cámara?".
 - The review of step 7 shows the plan and date of each movement, and says when that date is already done. One yes covers the movements and their marks.
 - After his yes, write the movements first. Then run `plan mark --dry-run` with the real codes and compare it with what he approved: same plans, dates and movements. His one yes covers a mark that matches: this is the dry run he approved, so write it without `--dry-run` and without asking again. A mark that differs or is refused goes back to him; the movements stay saved.
 
