@@ -371,7 +371,7 @@ Input refusals, exit 1, `invalid_input`:
 - [ ] **Step 2: Run** them: they fail. **Step 3: Implement**; `pnpm check`: green. **Commit** `feat(plans): compare what
   is set aside with the money there is`
 
-### Task 5: a plan that happens once
+### Task 5: a plan that happens once, and one bought in parts
 
 **Files:**
 - Create: `migrations/<timestamp>_once_plans/` (`plans` rebuilt with `every` nullable, as `docs/architecture.md` says
@@ -383,10 +383,13 @@ Input refusals, exit 1, `invalid_input`:
 **Interfaces:**
 - `every` is `number | null` in `Schedule`, `PlanDraft` and `PlanRow`; `null` is a plan whose only date is `first`.
   `datesBetween` gives that one date, and `nextScheduled` is `null` when it is not open.
-- `quotaOf` does not change. For a plan that happens once, the caller gives it as `expected` the plan's amount less the
-  payments on its date in the plan's currency, at least 0, and as `due` its date, also when it is done or went by; the
-  row still prints the whole expected amount. Skipped, it is `due: null` and so are `missing`, `months`, `quota` and
-  `pending`.
+- Produces in `#core/plans`: `asideDate(dates: PlanDates, today: string): string | null`, the date a plan's money is for:
+  on a plan that happens once, its date, also when it is done or went by, and `null` when it is skipped; on an occasion
+  that repeats, its earliest date from `today` on, today included, that is not skipped, also when it is done; on a
+  charge that repeats, `nextOpen`.
+- `quotaOf` does not change. The caller gives it `asideDate` as `due`, and as `expected` the plan's amount less the
+  payments on that date in the plan's currency, at least 0; the row still prints the whole expected amount. With a
+  `null` date, `due`, `missing`, `months`, `quota` and `pending` are `null`, and the row goes last.
 - `updatePlan` on a plan that happens once: a new `first` moves the `due` of its marks in the same transaction, and
   neither `overdue_dates` nor the rule of the last mark applies; skipped, it is `SkippedDateError(plan, last)`, code
   `marked_dates`; `every` is `InvalidPlanError`.
@@ -399,7 +402,10 @@ Input refusals, exit 1, `invalid_input`:
   moves when it is overdue, and what is connected moves with it`; `a skipped one is reopened before it moves`; `a plan
   that happens once has no frequency`; one per input refusal of `--once`. In `plan-quota.test.ts`: `a plan paid in parts
   asks for the rest` (the trip of 300: 100 paid, 50 held, missing 150); `one that went by still asks for what is
-  missing`; `a skipped one asks for nothing`; `one bought for less asks for nothing after it ends`.
+  missing`; `a skipped one asks for nothing`; `one bought for less asks for nothing after it ends`; `an occasion bought in parts asks for the rest
+  until its day` (Christmas of 120 on 24 December, 90 held; on 2027-11-05 a present of 20: `aside` 70, `missing` 30,
+  `months` 2, `quota` 15; on 24 December still that date, on the 25th the one of 2028); `a charge closes with its first
+  payment`; `a payment of this month is not money set aside this month`.
 - [ ] **Step 3: Run** them: they fail. **Step 4: Implement**; `pnpm check`: green. **Commit** `feat(plans): a plan that
   happens once`
 

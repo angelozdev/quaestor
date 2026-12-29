@@ -106,6 +106,11 @@ and the next Christmas starts from zero, not from -50.00.
 - A plan that happens once is asked for until it ends or is skipped, also when part of it is paid or its
   date went by: it is missing its expected amount less what was paid on its date and what it holds
   (Claude's call). A trip of 300 with a flight of 100 paid and 50 set aside is missing 150.
+- An occasion that repeats is asked for in the same way until its day has gone by, because Angelo buys part of
+  it before the day. Decided by him on 2026-12-28. Christmas of 120 with 90 set aside, and a present of 20
+  bought in November: 70 are set aside and 30 are missing, 15 in November and 15 in December. From the day
+  after, the quota is for the next year.
+- A charge that repeats closes with its first payment, and its quota is for the next date.
 - The quota is what was missing when this month began, divided by the months left, this month and the
   month of the payment included. That the month of the payment counts was decided by Angelo on
   2026-12-28.
@@ -298,7 +303,8 @@ Quicken were read only in search excerpts:
 - In Firefly and Simplifi what is set aside is not linked to the payment, and their users ask for it.
   Firefly also removed the goals that repeat. Both are covered here by the plan.
 - Beancount's envelope plugin had a bug that asked again for the money of something bought early. Here a
-  payment closes its date, and on a plan that happens once what was paid counts as covered.
+  payment closes the date of a charge, and on an occasion or a plan that happens once what was paid counts as
+  covered.
 - Most of them allow one currency. Here each plan keeps its own, and only the totals are converted.
 
 ## Left to the builder
