@@ -31,6 +31,9 @@ export const PLAN_RULE_MESSAGES = {
 
 export const ASIDE_HELD_MESSAGE = 'take out what is set aside first'
 
+export const NOT_PAUSED_MESSAGE =
+  'only a charge or an occasion that repeats, with no money set aside, can pause'
+
 export const NO_FREQUENCY_MESSAGE = 'a plan that happens once has no frequency'
 
 export const NO_MONTH_END_MESSAGE = 'a plan that happens once has no month end'

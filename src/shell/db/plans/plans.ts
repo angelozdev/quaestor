@@ -256,7 +256,7 @@ function moveMarks(store: Store, { id, first }: LoadedPlan, due: string): Mark[]
   return [...(marksByPlan(store).get(id)?.values() ?? [])]
 }
 
-function loadRunningPlan(store: Store, id: string): LoadedPlan {
+export function loadRunningPlan(store: Store, id: string): LoadedPlan {
   const plan = loadPlans(store).get(id)
   if (plan === undefined) throw new NotFoundError('plan', id)
   if (plan.endedAt !== null) throw new EndedError(id)

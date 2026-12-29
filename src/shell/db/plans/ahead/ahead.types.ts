@@ -4,7 +4,15 @@ import type { Money, PoolRow } from '../pool/pool.types.ts'
 
 export type PlanMonth = { owed: OwedDate[]; held: number }
 
-export type AheadRequest = { day: string; price: Money | null }
+export type AheadRequest = { day: string; price: Money | null; pausing: string | null }
+
+export type Pause = {
+  plan: string
+  name: string
+  dates: number
+  needed: number | null
+  left: number | null
+}
 
 export type Spent = Money & { id: string; date: string; payee: string; category: string }
 
@@ -35,4 +43,5 @@ export type Ahead = {
     left: number | null
     notMonthly: number
   }
+  pause?: Pause
 }

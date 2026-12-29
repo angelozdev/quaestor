@@ -9,6 +9,7 @@ import { loadPlans, type LoadedPlan } from '../plans.ts'
 import { comparison, localTotal } from '../pool/pool.ts'
 import type { Money } from '../pool/pool.types.ts'
 import type { Ahead, AheadRequest, PlanMonth, ToLocal } from './ahead.types.ts'
+import { pauseOf, refuseUnpausable } from './pause.ts'
 import { projected } from './projection.ts'
 import { leftOutRows, localPurchases, unplannedSpending } from './purchases.ts'
 
@@ -85,7 +86,12 @@ function sumUnlessNull(...parts: (number | null)[]): number | null {
   return parts.reduce((sum, part) => (sum === null || part === null ? null : addCents(sum, part)))
 }
 
-export function moneyAhead(store: Store, { day, price }: AheadRequest, today: string): Ahead {
+export function moneyAhead(
+  store: Store,
+  { day, price, pausing }: AheadRequest,
+  today: string,
+): Ahead {
+  if (pausing !== null) refuseUnpausable(store, pausing)
   const plans = [...loadPlans(store).values()]
   const { held } = loadAsides(store)
   const days = rowDays(today, day)
@@ -122,6 +128,7 @@ export function moneyAhead(store: Store, { day, price }: AheadRequest, today: st
   })
   const { income, payments, everyday, aside, available, left } = figures[last]!
   const notMonthly = incoming.filter(({ plan }) => plan.every !== 1)
+  const paused = outgoing.find(({ plan }) => plan.id === pausing)
   return {
     today,
     day,
@@ -153,5 +160,12 @@ export function moneyAhead(store: Store, { day, price }: AheadRequest, today: st
       left: printed(left),
       notMonthly: amountOf(local(notMonthly.flatMap((into) => incomeMoney(into, day)))),
     },
+    ...(paused && {
+      pause: pauseOf(
+        paused.plan,
+        owedMoney(paused, last).map((money) => local([money])),
+        left,
+      ),
+    }),
   }
 }

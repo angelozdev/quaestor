@@ -159,8 +159,8 @@ pause:
 
 - `dates` is how many there are until that day, `needed` how many have to be skipped, and `left` what is
   left then. When skipping all of them is not enough, `needed` is `null` and `left` is still below zero.
-- A plan he sets money aside for, an income, an ended plan or one that happens once is refused as
-  `invalid_plan` (Claude's call).
+- A plan he sets money aside for, an income or one that happens once is refused as `invalid_plan`, and an ended
+  one as `ended` (Claude's call).
 
 ## Before the first answer
 

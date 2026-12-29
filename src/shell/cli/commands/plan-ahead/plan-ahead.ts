@@ -13,6 +13,7 @@ export const planAheadCommand: CliCommand = {
   options: [
     { flags: '--price <amount>', description: 'what he wants to buy that day, such as "800"' },
     { flags: '--currency <code>', description: 'the currency of the price, such as USD' },
+    { flags: '--pausing <plan>', description: 'say how many dates of this plan he would skip' },
   ],
   run: (context, options, args, flags) => {
     const today = localDay(context.clock())

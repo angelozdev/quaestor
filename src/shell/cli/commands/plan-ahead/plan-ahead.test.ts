@@ -540,6 +540,100 @@ describe('quaestor plan ahead with a price', () => {
   })
 })
 
+describe('quaestor plan ahead pausing a plan', () => {
+  const pausing = (cli: LedgerCli, plan: string, price: string, currency = 'USD') =>
+    cli.run([
+      ...['plan', 'ahead', '2027-03-31', '--pausing', plan],
+      ...['--price', price, '--currency', currency],
+    ])
+
+  it('it says how many of its dates have to be skipped to pay the price', async () => {
+    const { cli, investing } = await tripAhead()
+
+    const { totals, pause } = decode((await pausing(cli, investing, '1200')).stdout) as Ahead &
+      Record<'pause', Row>
+
+    expect(totals.left).toBe(-1093000)
+    expect(pause).toEqual({
+      plan: investing,
+      name: 'Investing',
+      dates: 3,
+      needed: 3,
+      left: 107000,
+    })
+  })
+
+  it.each([
+    ['none when the price fits', '800', { needed: 0, left: 507000 }],
+    ['one when one is enough', '1000', { needed: 1, left: 107000 }],
+    ['one when it leaves exactly nothing', '1026.75', { needed: 1, left: 0 }],
+    ['null when skipping all is not enough', '1300', { needed: null, left: -293000 }],
+  ])('%s', async (_case, price, expected) => {
+    const { cli, investing } = await tripAhead()
+
+    const { stdout } = await pausing(cli, investing, price)
+
+    expect(decode(stdout)).toMatchObject({ pause: { dates: 3, ...expected } })
+  })
+
+  it('an overdue date is one of those that can be skipped', async () => {
+    const { cli, on } = await banked('700000')
+    const rent = await addPlan(cli, 'Rent', RENT)
+
+    const { stdout } = await on('2027-01-20').run([
+      ...['plan', 'ahead', '2027-01-31', '--pausing', rent],
+      ...['--price', '500000', '--currency', 'COP'],
+    ])
+
+    expect(decode(stdout)).toMatchObject({ pause: { dates: 1, needed: 1, left: 200000 } })
+  })
+
+  it('with no accounts chosen it is not known', async () => {
+    const cli = planCli(TODAY)
+    const rent = await addPlan(cli, 'Rent', RENT)
+
+    const { stdout } = await pausing(cli, rent, '500000', 'COP')
+
+    expect(decode(stdout)).toMatchObject({ pause: { dates: 3, needed: null, left: null } })
+  })
+
+  it.each([
+    ['one with money set aside', { ...TAX }],
+    ['an income', { ...SALARY }],
+    ['one that happens once', { ...RENT, every: undefined, once: true as const }],
+  ])('%s is refused', async (_case, flags) => {
+    const { cli } = await banked()
+    const plan = await addPlan(cli, 'Plan', flags)
+
+    const run = await pausing(cli, plan, '800')
+
+    const message = 'only a charge or an occasion that repeats, with no money set aside, can pause'
+    const error = { code: 'invalid_plan', plan, message }
+    expect(run).toEqual({ code: 1, stdout: '', stderr: `env: test\n${encode({ error })}\n` })
+  })
+
+  it('an ended plan or one that is not there is refused', async () => {
+    const { cli } = await banked()
+    const rent = await addPlan(cli, 'Rent', RENT)
+    await cli.run(['plan', 'end', rent])
+
+    const ended = await pausing(cli, rent, '800')
+    const missing = await pausing(cli, 'zzzz', '800')
+
+    expect(ended.code).toBe(1)
+    expect(ended.stderr).toContain('code: ended')
+    expect(missing.code).toBe(1)
+    expect(missing.stderr).toContain('code: not_found')
+  })
+
+  it('it needs a price', async () => {
+    const run = await planCli(TODAY).run(['plan', 'ahead', TODAY, '--pausing', 'zzzz'])
+
+    expect(run.code).toBe(1)
+    expect(run.stderr).toContain('pausing: needs a price')
+  })
+})
+
 const cents = fc.integer({ min: 1, max: 9_000_000 })
 
 const firstDay = fc.integer({ min: 0, max: 150 }).map(dayAfter)

@@ -31,7 +31,7 @@ the branch `affordability`; one reviewer reads the whole branch at the end.
   history; never below zero; in USD.
 - [x] **3. A price.** `--price` and `--currency` give `left`, also per month. Tests: the example of the spec, to the
   letter; below zero; one flag without the other.
-- [ ] **4. Pausing a plan.** `--pausing` gives how many dates have to be skipped. Tests: the example of the spec; none
+- [x] **4. Pausing a plan.** `--pausing` gives how many dates have to be skipped. Tests: the example of the spec; none
   needed; not enough; the plans it refuses; without a price.
 - [ ] **5. The skill.** `setting-aside` answers whether he can afford something.
 - [ ] **6. Check on a copy of the real data,** the review, and the hand-over. An exception: it delivers no behaviour.
