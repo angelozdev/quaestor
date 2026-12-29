@@ -26,7 +26,7 @@ quaestor plan quota
 quaestor plan history w5ns
 ```
 
-- `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro" and "cuánto tengo libre". A skipped plan that happens once has these `null`.
+- `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro" and "cuánto tengo libre". A skipped plan that happens once has `due`, `missing`, `months`, `quota` and `pending` `null`.
 - `accounts` is the list it compares with and `totals.free` what is left, in COP at the `rates` shown: name the rate.
 - `plan history` gives each step of one plan: `aside`, `taken` and `payment`, with what it held after.
 

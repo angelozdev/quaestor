@@ -93,8 +93,9 @@ JSON
 `plan mark` gives `asides`: for each plan with `aside` that it touches, what it held `before` and holds `after`.
 
 - Tell him what the payment took from what was set aside. What it did not take stays for the next date.
-- A payment in another currency than the plan's takes nothing. Say so, and propose the amount to take out (`setting-aside`): what it cost in the plan's currency, at the rate `plan quota` shows, naming it, and at most what the plan holds. On a plan that happens once, propose also to lower the expected amount by what it cost, with `plan edit`.
-- On a plan that happens once, ask "¿era todo?", and end it only after his yes.
+- On a plan that happens once, with or without `aside`, ask "¿era todo?". After his yes, end it: ending frees what it held.
+- A payment in another currency than the plan's takes nothing. Say so, and propose the amount to take out (`setting-aside`): what it cost in the plan's currency, at most what the plan holds. Use the rate `plan quota` shows, naming it; when the currency is not there, ask him the rate.
+- On a plan that happens once, do that only when it was not all, and propose also to lower the expected amount by what it cost, with `plan edit`. When the cost reaches the expected amount, ask how much more he expects to spend, and propose that plus what the plan's currency already paid on the date.
 - An occasion that repeats is asked for until its day has gone by, because he buys part of it before. Do not say it is covered: `plan quota` says what is still missing.
 
 ## Calendar
@@ -135,7 +136,7 @@ What a plan change does to its event:
 After every change to a plan, and every time movements are recorded:
 
 1. `quaestor plan list --all`.
-2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`. For a plan that happens once, `startTime` is the earlier of today and its `next` and `endTime` one month after the later of them; with `next` `null`, today and five years from today.
+2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`. For a plan that happens once, `startTime` is the earlier of today and its `next` and `endTime` one month after the later of them; with `next` `null`, from one year before today to five years after it.
 3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`. After a plan moved, `next` can be a date left from a deleted movement that the schedule no longer has. It has no event, and that is right: compare the series with the plan's `day` and `every`, and start a new one on the first open date the schedule does have.
 4. An ended or automatic plan and an income have none.
 5. A plan that happens once has one event, on `next`. With `next` past or `null`, never create it again.

@@ -225,6 +225,7 @@ After creating an account, ask whether it goes into the list that what is set as
   - `already_exists` means the account, category or tag name is taken: use the existing one, and read its code from the matching `list`. For an account, use `account list --all`: if it is archived, `account unarchive` it first, as a dry run Angelo approves. A title (`kind: title`) has no list: the symbol in the error is the one to use.
   - The usage codes (`unknown_option`, `unknown_command`, `option_missing_argument`, `missing_command`) mean the command line is wrong: read the message, fix it and run again.
 - A command that fails before opening a store (`invalid_input`, `invalid_json`, the usage codes) prints no `env:` line. No `env:` line means no store was opened, not that the wrong store was.
+- `missing_rate`, from `plan quota`: as in "When a command fails" of the `setting-aside` skill.
 - Exit 2: stop and tell Angelo what stderr said. Do not retry or work around it.
 
 ## Not part of a session
