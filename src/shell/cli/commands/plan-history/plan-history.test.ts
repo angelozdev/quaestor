@@ -70,6 +70,15 @@ describe('quaestor plan history', () => {
     expect(run).toEqual({ code: 0, stdout: `${encode(shown)}\n`, stderr: 'env: test\n' })
   })
 
+  it('a payment is in the history on the day it was connected', async () => {
+    const books = await christmas()
+    const { cli, plan, on } = books
+    const [movement] = await recordedCodes(cli, spend(books, { date: '2027-12-01' }))
+    await markPlans(on('2027-12-03'), { settle: [{ plan, due: '2027-12-24', movement }] })
+
+    expect(await steps(cli, plan)).toMatchObject([{ recorded: '2027-12-03', movement }])
+  })
+
   it('a payment in another currency is there and changes nothing', async () => {
     const { cli, bank, plan, pay } = await christmas()
     await setAsideFor(cli, [plan, '600'])
