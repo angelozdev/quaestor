@@ -1,0 +1,80 @@
+---
+name: setting-aside
+description: Use when Angelo wants to set money aside for something ahead, or asks what he has set aside or how much of his money is free, such as "aparta lo de este mes", "cuánto llevo para el seguro", "cuánto tengo libre", "saca lo de la cámara" or "pasa 50 del seguro a Navidad". Proposes what is pending this month, and writes through the installed quaestor CLI only after his yes.
+---
+
+# setting-aside
+
+Angelo puts part of a plan's amount aside month by month, so that it is there on the day. It is only planning: no money moves and no movement is recorded. "Aparta 50" is never a transfer. The `recurring` skill has the rules of plans, also which ones take `--aside`. Talk to Angelo in Spanish.
+
+## How to call quaestor
+
+As in "How to call quaestor" of the `recurring` skill: the installed `quaestor`, on `env: prod`, and nothing else.
+
+## Rules
+
+- One question per message. Wait for the answer before the next.
+- No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`; if he changes anything, dry run again.
+- The only totals of several plans you give are those `plan quota` prints.
+- `free` is what is left of the chosen accounts after what is set aside. It is not money available to spend: the bills to come are not taken out of it. Say so when you give it.
+- A negative `free` means more is set aside than there is. Nothing refuses it: when it is negative before or after a write, tell him and ask what to lower.
+
+## What he has
+
+```sh
+quaestor plan quota
+quaestor plan history w5ns
+```
+
+- `plan quota` gives each plan with money to set aside: `aside` is what it holds, `missing` what is left for its `due` date, `quota` this month's part and `pending` what of it is not set aside yet. It answers "cuánto llevo para el seguro" and "cuánto tengo libre". A skipped plan that happens once has these `null`.
+- `accounts` is the list it compares with and `totals.free` what is left, in COP at the `rates` shown: name the rate.
+- `plan history` gives each step of one plan: `aside`, `taken` and `payment`, with what it held after.
+
+## This month
+
+1. `quaestor plan quota`. With `accounts: []`, first choose [the list](#the-list-of-accounts).
+2. Dry run with the `pending` of each plan, leaving out those at 0 or `null`. With nothing pending, say so.
+
+   ```sh
+   quaestor plan aside --dry-run <<'JSON'
+   { "entries": [{ "plan": "k3ch", "amount": "100" }, { "plan": "w5ns", "amount": "200000" }] }
+   JSON
+   ```
+
+3. Show one list: each plan with its date, what it holds, what is missing and what you propose, and `free` before and after. He changes what he wants: an amount, more, less or nothing for a plan.
+4. After his yes, the same write without `--dry-run`.
+
+An amount is text in the plan's currency, with a dot before at most two decimals and no thousands separator.
+
+## Taking out and moving
+
+The same write. A negative amount takes out: "saca lo de la cámara" is minus all it holds. "Pasa 50 del seguro a Navidad" is one of each in the same write:
+
+```json
+{ "entries": [{ "plan": "w5ns", "amount": "-50" }, { "plan": "x9pt", "amount": "50" }] }
+```
+
+- Nothing converts: between two currencies, ask how much goes to the second plan.
+- Propose to take money back from plans only when he asks.
+- An entry is never edited or deleted. A mistake is corrected with the opposite one.
+
+## The list of accounts
+
+The accounts that what is set aside is compared with, added up as one pot. Only cash counts, and a credit card subtracts what is owed.
+
+```sh
+quaestor account list
+quaestor plan pool b7rt c4rd --dry-run
+```
+
+- `plan pool` replaces the whole list: to add or remove one, give every code that stays, from the `accounts` of `plan quota`.
+- Angelo chooses them. A new account is not in the list until he says so.
+
+## When a command fails
+
+Exit 1 means nothing was written; stderr has `error:` with a `code`.
+
+- `refused`, from `aside`, lists every item at fault: `not_found`, `ended`, `not_aside` (not a plan he sets money aside for: `plan edit` with `--aside` first) and `not_enough_aside` (it takes out more than the plan holds). Fix them all, dry run again and show him.
+- `not_found`: no such account or plan code. `archived`, from `pool`: that account cannot be in the list.
+- `missing_rate` names the `currencies` with no rate. Ask him the COP per unit of each, show `quaestor rate set USD 3912.45 --dry-run`, set it after his yes and run again.
+- Any other code, and exit 2, as in "When a command fails" of the `recurring` skill.

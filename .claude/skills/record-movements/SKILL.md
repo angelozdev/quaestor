@@ -104,7 +104,7 @@ Keep Quaestor equal to the bank and the broker. Angelo sends screenshots of his 
 
 ## Plans
 
-A plan is a charge, an occasion or an income that repeats. A movement can pay one or more of its dates; the `recurring` skill has the rules of plans.
+A plan is a charge, an occasion or an income that repeats or happens once. A movement can pay one or more of its dates; the `recurring` skill has the rules of plans.
 
 ```sh
 quaestor plan list
@@ -122,10 +122,13 @@ quaestor plan due --from 2026-09-01 --to 2027-01-31
   JSON
   ```
 
+- Tell what each mark took from what was set aside, its `asides`, as in "What a mark takes" of the `recurring` skill, also the "¿era todo?" of a plan that happens once.
+- Before a write with `delete`, note the `aside` of each plan in `quaestor plan quota`. A deleted payment gives back what it took, and the new one can take what was set aside for the next date: if a plan holds less after the mark than it did, beyond what the amount changed, propose to put it back with `setting-aside`.
 - Before a write with `delete`, find in `payments` of a wide `plan due` range (a year each side) the dates that hold a deleted code, both halves of a transfer included. Those dates open again: after the write, connect them to the new codes in the same mark, shown in the same review.
 - Read what came twice and each `unusual` amount in the output of `plan mark`: its `dates`, and its `payments`, which list every movement of those dates, earlier ones included. For a fixed unusual one, ask whether it has a new value. A date already done is seen with a `plan due --from … --to …` range around the recorded rows.
 - `plan due` alone answers what he still has to pay or see: after every recording, tell him what you do not see ("no lo veo", never "no lo pagaste"), automatic charges and income included.
 - Then compare the calendar with `plan list --all`, as in "Comparing with the calendar" of the `recurring` skill.
+- When any plan of `plan list` has `aside`, run `quaestor plan quota` after every recording: ordinary spending can leave more set aside than there is. Tell him only a negative `free`.
 
 ## Amounts
 
@@ -211,6 +214,8 @@ quaestor account add Savings --emoji 🏦 --type savings --currency COP --openin
 ```
 
 After the yes, run the same command without `--dry-run`. The dry run's code for a new account or category is not the real one: use the code the real command prints in the movement write. A category is an emoji, an English name and the code of its group from `group list` (Bakery goes in 🍽️ Food & Dining). A tag is lowercase letters, digits, colons and dashes. An account's opening balance is what the bank showed the day before the first row you will record; ask Angelo for it.
+
+After creating an account, ask whether it goes into the list that what is set aside is compared with (`setting-aside`).
 
 ## When a command fails
 

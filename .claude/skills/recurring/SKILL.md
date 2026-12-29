@@ -1,11 +1,11 @@
 ---
 name: recurring
-description: Use when Angelo asks what he has to pay or what is coming, says he paid something that repeats, or wants to add, change or end a repeating charge, birthday or present, or income, such as "qué tengo que pagar", "qué viene este mes", "ya pagué el arriendo" or "agrega un pago que se repite". Creates, changes, ends and marks plans through the installed quaestor CLI only after his yes, and keeps their Google Calendar reminders.
+description: Use when Angelo asks what he has to pay or what is coming, says he paid something that repeats or that he planned, or wants to add, change or end a repeating charge, birthday or present, or income, or something he will buy once, such as "qué tengo que pagar", "qué viene este mes", "ya pagué el arriendo", "agrega un pago que se repite" or "quiero una cámara para junio". Creates, changes, ends and marks plans through the installed quaestor CLI only after his yes, and keeps their Google Calendar reminders.
 ---
 
 # recurring
 
-A plan is a charge, an occasion (a birthday, a Christmas present) or an income that repeats. `quaestor` keeps the plans and computes their dates; you write their reminders in Angelo's Google Calendar, which `quaestor` knows nothing of. Talk to Angelo in Spanish.
+A plan is a charge, an occasion (a birthday, a Christmas present) or an income. It repeats or it happens once. `quaestor` keeps the plans and computes their dates; you write their reminders in Angelo's Google Calendar, which `quaestor` knows nothing of. Talk to Angelo in Spanish.
 
 ## How to call quaestor
 
@@ -19,7 +19,7 @@ A plan is a charge, an occasion (a birthday, a Christmas present) or an income t
 - One question per message. Wait for the answer before the next.
 - No write without a dry run Angelo has seen and approved. The write after his yes is exactly the dry run's command (and JSON) without `--dry-run`.
 - An expected amount changes only with his yes.
-- Never add amounts of different plans into a total: nothing in `quaestor` does.
+- The only totals of several plans you give are those `quaestor plan quota` prints; never add amounts yourself.
 
 ## What is coming
 
@@ -41,12 +41,16 @@ quaestor plan list
 quaestor plan add Rent --kind charge --amount 500 --currency USD --every 1 --next 2027-01-05 --notice 3 --note "shows as ACME HOMES" --dry-run
 quaestor plan add "Christmas: Lucía" --kind occasion --amount 60 --currency USD --every 12 --next 2027-12-20 --notice 28 --varies --dry-run
 quaestor plan add Salary --kind income --amount 3000 --currency USD --every 1 --next 2027-01-31 --month-end --dry-run
+quaestor plan add Camera --kind occasion --amount 300 --currency USD --once --next 2027-03-20 --notice 14 --varies --aside --dry-run
 ```
 
 - `--every` is in months, 1 to 120: 1 monthly, 3 quarterly, 12 yearly.
 - `--notice` is the days of warning, 0 to 28, only for a charge or an occasion paid by hand. Propose one and say why.
 - `--automatic` is a charge a card pays by itself. `--varies` is an amount that changes from one date to the next. `--note` is how the bank names it.
 - `--month-end` means the last day of every month. When `--next` is the last day of its month, ask which he means: the last day, or that day number.
+- A plan takes exactly one of `--every` and `--once`, and never changes from one to the other: create a new plan instead.
+- `--once` is for what happens once, such as a camera (an `occasion`, when nobody charges for it). It always has a date, even an approximate one, which can move at any time, also when overdue or partly paid; a skipped one is reopened first. It takes no `--month-end` and prints `every: null`.
+- `--aside` sets money aside for a charge or an occasion, month by month (`setting-aside`). Ask whether he wants it when a new plan is not monthly; never propose it for a monthly one.
 - A present is one plan per person, such as "Christmas: Lucía", or one plan for everybody if Angelo prefers it.
 
 ## Changing and ending
@@ -55,12 +59,14 @@ quaestor plan add Salary --kind income --amount 3000 --currency USD --every 1 --
 quaestor plan edit r7kd --amount 520 --dry-run
 quaestor plan edit r7kd --name "Rent: new flat" --dry-run
 quaestor plan edit g2mw --manual --notice 2 --dry-run
+quaestor plan edit k3ch --aside --dry-run
 quaestor plan end r7kd --dry-run
 ```
 
-- `edit` renames with `--name <new name>` and takes the other flags of `add` but the kind and the currency; `--fixed` and `--manual` undo `--varies` and `--automatic`. Show `before` and `after`.
+- `edit` renames with `--name <new name>` and takes the other flags of `add` but the kind, the currency and `--once`; `--fixed`, `--manual` and `--no-aside` undo `--varies`, `--automatic` and `--aside`. Show `before` and `after`.
 - A new `--next` sets the day too: give `--month-end` with it to stay on the last day.
-- `end` is final. Show the overdue dates it lists in `dropped` before he says yes.
+- `end` is final. Show the overdue dates it lists in `dropped`, and what it frees of what was set aside (`freed`), before he says yes.
+- A plan that happens once does not end by itself, because one purchase can come in several payments. Before ending one, ask "¿era todo?".
 
 ## Marking, skipping, reopening
 
@@ -82,9 +88,18 @@ JSON
 - `skip` is "this time it does not apply". `reopen` removes the mark, never the movement.
 - A marked date of a charge or an income whose movement was deleted is open again and stays, even after `end` or a new day: `plan due --overdue` shows it once past, `end` does not list it in `dropped`, and it blocks a new `--next` or `--every`. A payment recorded again is settled with the new code. If the date no longer applies, `reopen` removes it when the schedule no longer has it (an ended plan too), and `skip` closes it.
 
+## What a mark takes
+
+`plan mark` gives `asides`: for each plan with `aside` that it touches, what it held `before` and holds `after`.
+
+- Tell him what the payment took from what was set aside. What it did not take stays for the next date.
+- A payment in another currency than the plan's takes nothing. Say so, and propose the amount to take out (`setting-aside`): what it cost in the plan's currency, at the rate `plan quota` shows, naming it, and at most what the plan holds. On a plan that happens once, propose also to lower the expected amount by what it cost, with `plan edit`.
+- On a plan that happens once, ask "¿era todo?", and end it only after his yes.
+- An occasion that repeats is asked for until its day has gone by, because he buys part of it before. Do not say it is covered: `plan quota` says what is still missing.
+
 ## Calendar
 
-Each charge and occasion that is not automatic has one repeating event. Income and automatic charges have none. Marking or skipping a date never changes it: it rings even when paid early. Use the Google Calendar connector (`mcp__claude_ai_Google_Calendar__*`). If it is missing or a call fails, say so plainly: the plan is saved, its event is not.
+Each charge and occasion that is not automatic has one event, repeating unless the plan happens once. Income and automatic charges have none. Marking or skipping a date never changes it: it rings even when paid early. Use the Google Calendar connector (`mcp__claude_ai_Google_Calendar__*`). If it is missing or a call fails, say so plainly: the plan is saved, its event is not.
 
 Show the plan's dry run and its event change together (title, first date, repeat, reminders): one yes covers both. Then write the plan, and then the event, with the code the real command printed: a dry run's code is not the real one.
 
@@ -100,6 +115,7 @@ Show the plan's dry run and its event change together (title, first date, repeat
   | 30 | `BYMONTHDAY=28,29,30;BYSETPOS=-1` |
   | 31 | `BYMONTHDAY=-1` |
 
+- A plan that happens once has no `recurrenceData`.
 - `availability`: `AVAILABILITY_FREE`. `notificationLevel`: `NONE`.
 - `overrideReminders`: `{ "method": "popup", "minutes": <notice × 1440> }` and the same with `0` minutes. With a notice of 0, only the second.
 
@@ -108,20 +124,21 @@ What a plan change does to its event:
 | Change | Event |
 | --- | --- |
 | Name or notice | `update_event` |
-| Next date, month-end or frequency | `create_event` of the new one, then `delete_event` of the old one, in that order |
+| Next date, month-end or frequency | `create_event` of the new one, then `delete_event` of the old one, in that order. A plan that happens once: `update_event` with the new `startTime` and `endTime` |
 | End, or `--automatic` | `delete_event` |
 | `--manual` | `create_event` |
 
-`update_event` cannot change the repeat rule. Before `update_event` or `delete_event`, find the series with the search of [Comparing with the calendar](#comparing-with-the-calendar), and do it before writing the plan: its old `next` and `every` give the right window. For a new date or frequency, keep the old series id before `create_event`, because afterwards both series hold the same code. `eventId` is the series id: a listed occurrence's id is the series id, `_`, and its date and time, so drop that suffix. Both writes take `notificationLevel: NONE` where they accept it.
+`update_event` cannot change the repeat rule. Before `update_event` or `delete_event`, find the series with the search of [Comparing with the calendar](#comparing-with-the-calendar), and do it before writing the plan: its old `next` and `every` give the right window. For a new date or frequency, keep the old series id before `create_event`, because afterwards both series hold the same code. `eventId` is the series id: a listed occurrence's id is the series id, `_`, and its date and time, so drop that suffix; the id of an event that does not repeat has none. Both writes take `notificationLevel: NONE` where they accept it.
 
 ## Comparing with the calendar
 
 After every change to a plan, and every time movements are recorded:
 
 1. `quaestor plan list --all`.
-2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`.
+2. For each plan, one `list_events` with `fullText: "quaestor:<code>"`, `startTime` today at 00:00, and `endTime` one month after the later of its `next` and today plus its `every` months (always give both: the default is 7 days), `pageSize: 250`, following every `pageToken`. For a plan that happens once, `startTime` is the earlier of today and its `next` and `endTime` one month after the later of them; with `next` `null`, today and five years from today.
 3. A charge or occasion that is not automatic and has not ended has exactly one series, with the plan's name as title, its notice as a reminder, and, when `next` is today or later, an occurrence on `next`. After a plan moved, `next` can be a date left from a deleted movement that the schedule no longer has. It has no event, and that is right: compare the series with the plan's `day` and `every`, and start a new one on the first open date the schedule does have.
 4. An ended or automatic plan and an income have none.
+5. A plan that happens once has one event, on `next`. With `next` past or `null`, never create it again.
 
 Tell Angelo what is missing or out of date, and fix it only after his yes.
 
@@ -132,8 +149,8 @@ Exit 1 means nothing was written; stderr has `error:` with a `code`.
 - `already_exists` with `kind: plan`: a plan that has not ended has that name. `not_found`: no such code; read `plan list`.
 - `ended`: the plan has ended and takes no change. Offer a new one.
 - `overdue_dates`: the next date or frequency cannot change while the listed `dates` are overdue. Ask him first whether he paid them. A paid one is recorded with `record-movements` and marked; skip one only when that date does not apply. One that stays from a deleted movement can be reopened instead ([Marking](#marking-skipping-reopening)).
-- `marked_dates`: the new next date must be after `last`, the latest one marked.
-- `invalid_plan`: the change breaks a rule of the plan, such as a charge paid by hand with no notice; the message says which.
+- `marked_dates`: the new next date must be after `last`, the latest one marked. A skipped plan that happens once is reopened first.
+- `invalid_plan`: the change breaks a rule of the plan, such as a charge paid by hand with no notice, or `--no-aside` while something is set aside (take it out first); the message says which.
 - `refused`, from `mark`, lists every item at fault: `not_found`, `wrong_direction` (charges and occasions take money out, income takes money in), `not_due` (the plan has no date that day), `already_marked` (that movement is already on the date, or the date to skip is done or skipped), `skipped` (reopen it first), `not_marked` (nothing to reopen). Fix them all, dry run again and show him.
 - `invalid_input` lists every problem as `<field>: <what is wrong>`. Fix the call and run again.
 - `invalid_json`: the JSON on stdin does not parse. It carries one parser message and no list of items: fix the JSON and dry run again.

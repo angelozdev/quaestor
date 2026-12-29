@@ -276,6 +276,6 @@ Written for a reader that is a model, not a person.
 ## Skills
 
 - Skills never touch the database; every read and write goes through `quaestor`.
-- `record-movements`, `spending-and-income` and `recurring`, which keeps plans and their
-  calendar reminders, live in `.claude/skills/` and call the installed `quaestor`, never
-  `pnpm quaestor`, so they work only with Claude open in this repo.
+- `record-movements`, `spending-and-income`, `recurring`, which keeps plans and their
+  calendar reminders, and `setting-aside` live in `.claude/skills/` and call the installed
+  `quaestor`, never `pnpm quaestor`, so they work only with Claude open in this repo.

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { REPO_ROOT } from '#shell/cli'
 import { runCli } from '../support/run-cli/run-cli.ts'
 
-const SKILLS = ['record-movements', 'recurring', 'spending-and-income']
+const SKILLS = ['record-movements', 'recurring', 'setting-aside', 'spending-and-income']
 
 const COMMAND =
   /\bquaestor (?:(?:account|category|tag|title|holding|movement|group|rate|plan) [a-z]+|report|backup)\b/g
