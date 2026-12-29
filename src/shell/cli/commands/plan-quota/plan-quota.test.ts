@@ -1,12 +1,22 @@
 import { decode, encode } from '@toon-format/toon'
 import { describe, expect, it } from 'vitest'
-import { addAccount, addTitle, trade, write } from '../../../../../tests/support/books/books.ts'
+import {
+  addAccount,
+  addTitle,
+  openBooks,
+  spend,
+  trade,
+  write,
+} from '../../../../../tests/support/books/books.ts'
 import {
   addPlan,
+  markPlans,
   planCli,
   poolOf,
   ratedPlanCli,
+  recordedCodes,
   setAsideFor,
+  setUsdRate,
 } from '../../../../../tests/support/plans/plans.ts'
 
 const TODAY = '2027-01-08'
@@ -225,5 +235,147 @@ describe('quaestor plan quota', () => {
     const message = `no rate for ${missing.join(', ')}; set one with quaestor rate set`
     const error = { code: 'missing_rate', currencies: missing, message }
     expect(run).toEqual({ code: 1, stdout: '', stderr: `env: test\n${encode({ error })}\n` })
+  })
+})
+
+const TRIP = {
+  kind: 'occasion',
+  amount: '300',
+  every: undefined,
+  once: true,
+  next: '2027-03-20',
+  aside: true,
+} as const
+
+const CHRISTMAS = {
+  kind: 'occasion',
+  amount: '120',
+  every: '12',
+  next: '2027-12-24',
+  aside: true,
+} as const
+
+async function buying(today = TODAY) {
+  const books = await openBooks(planCli(today))
+  const { cli } = books
+  await setUsdRate(cli)
+  const on = (day: string) => planCli(day, cli.dataDir)
+  const buy = async (day: string, plan: string, due: string, amount: string, extra = {}) => {
+    const spent = spend(books, { date: day, amount: `-${amount}`, ...extra })
+    const [movement] = await recordedCodes(cli, spent)
+    await markPlans(on(day), { settle: [{ plan, due, movement }] })
+  }
+  return { books, cli, on, buy }
+}
+
+describe('quaestor plan quota on what is bought', () => {
+  it('a plan paid in parts asks for the rest', async () => {
+    const { cli, on, buy } = await buying()
+    const trip = await addPlan(cli, 'Trip', TRIP)
+    await buy(TODAY, trip, '2027-03-20', '100')
+    await setAsideFor(on('2027-01-09'), [trip, '50'])
+
+    expect((await quota(on('2027-01-10'))).plans).toMatchObject([
+      { expected: 300, aside: 50, missing: 150, months: 3, quota: 66.67, pending: 16.67 },
+    ])
+  })
+
+  it('a payment in another currency than the plan counts as nothing paid', async () => {
+    const { books, cli, buy } = await buying()
+    const trip = await addPlan(cli, 'Trip', TRIP)
+
+    await buy(TODAY, trip, '2027-03-20', '40000', { account: books.bank, currency: 'COP' })
+
+    expect((await quota(cli)).plans).toMatchObject([{ missing: 300 }])
+  })
+
+  it('one that went by still asks for what is missing', async () => {
+    const { cli, on } = await buying()
+    await addPlan(cli, 'Trip', TRIP)
+
+    expect((await quota(on('2027-04-02'))).plans).toMatchObject([
+      { due: '2027-03-20', missing: 300, months: 1, quota: 300, pending: 300 },
+    ])
+  })
+
+  it('a skipped one asks for nothing, and goes last', async () => {
+    const { cli } = await buying()
+    const trip = await addPlan(cli, 'Camera', TRIP)
+    await addPlan(cli, 'Car insurance', INSURANCE)
+    await markPlans(cli, { skip: [{ plan: trip, due: '2027-03-20' }] })
+
+    const { plans } = await quota(cli)
+
+    expect(plans.map(({ name }) => name)).toEqual(['Car insurance', 'Camera'])
+    expect(plans[1]).toEqual({
+      plan: trip,
+      name: 'Camera',
+      due: null,
+      expected: 300,
+      currency: 'USD',
+      aside: 0,
+      missing: null,
+      months: null,
+      quota: null,
+      pending: null,
+    })
+  })
+
+  it('one bought for less asks for nothing after it ends', async () => {
+    const { cli, on, buy } = await buying()
+    const camera = await addPlan(cli, 'Camera', TRIP)
+    await setAsideFor(cli, [camera, '300'])
+    await buy('2027-01-09', camera, '2027-03-20', '280')
+    await on('2027-01-10').run(['plan', 'end', camera])
+
+    expect(await quota(on('2027-01-11'))).toMatchObject({ plans: [], totals: { aside: 0 } })
+  })
+
+  it('an occasion bought in parts asks for the rest until its day', async () => {
+    const { cli, on, buy } = await buying()
+    const christmas = await addPlan(cli, 'Christmas', CHRISTMAS)
+    await setAsideFor(on('2027-10-01'), [christmas, '90'])
+    await buy('2027-11-05', christmas, '2027-12-24', '20')
+
+    const november = await quota(on('2027-11-05'))
+    const theDay = await quota(on('2027-12-24'))
+    const after = await quota(on('2027-12-25'))
+
+    expect(november.plans).toMatchObject([
+      { due: '2027-12-24', expected: 120, aside: 70, missing: 30, months: 2, quota: 15 },
+    ])
+    expect(theDay.plans).toMatchObject([{ due: '2027-12-24', missing: 30, months: 1 }])
+    expect(after.plans).toMatchObject([{ due: '2028-12-24', missing: 50, months: 13 }])
+  })
+
+  it('a charge closes with its first payment', async () => {
+    const { cli, buy } = await buying()
+    const rent = await addPlan(cli, 'Rent', { aside: true })
+
+    await buy(TODAY, rent, '2027-01-05', '100')
+
+    expect((await quota(cli)).plans).toMatchObject([{ due: '2027-02-05', missing: 500 }])
+  })
+
+  it('a payment of this month is not money set aside this month', async () => {
+    const { cli, buy } = await buying('2027-11-05')
+    const christmas = await addPlan(cli, 'Christmas', CHRISTMAS)
+
+    await buy('2027-11-05', christmas, '2027-12-24', '20')
+
+    expect((await quota(cli)).plans).toMatchObject([{ missing: 100, quota: 50, pending: 50 }])
+  })
+
+  it('with no plan to set aside for and no accounts chosen the totals are empty', async () => {
+    const run = await planCli(TODAY).run(['plan', 'quota'])
+
+    const expected = {
+      today: TODAY,
+      plans: [],
+      accounts: [],
+      rates: [],
+      totals: { currency: 'COP', accounts: null, aside: 0, free: null },
+    }
+    expect(run).toEqual({ code: 0, stdout: `${encode(expected)}\n`, stderr: 'env: test\n' })
   })
 })

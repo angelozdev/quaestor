@@ -122,7 +122,8 @@ Written for a reader that is a model, not a person.
   `invalid_plan`, 1, when a change leaves a plan against its own rules, with the `plan`;
   `overdue_dates`, 1, when the next date or the frequency of a plan with an overdue date is
   changed, with the `plan` and its `dates`; `marked_dates`, 1, when a new next date is on or
-  before the last one done or skipped, with the `plan` and that date as `last`;
+  before the last one done or skipped, or when the date of a plan that happens once is moved
+  while skipped, with the `plan` and that date as `last`;
   `ended`, 1, when a command would edit or end a plan that has ended, with `kind: plan` and
   the code as `value`;
   `unexpected`, 2, for any error no class names, with its message.

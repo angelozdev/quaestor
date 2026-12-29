@@ -13,7 +13,7 @@ export type PlanRow = {
   varies: boolean
   automatic: boolean
   aside: boolean
-  every: number
+  every: number | null
   day: number
   next: string | null
   notice: number | null

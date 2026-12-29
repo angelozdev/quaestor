@@ -12,7 +12,7 @@ import { listAccounts } from '../../accounts/accounts.ts'
 import { database } from '../../database/database.ts'
 import type { Store } from '../../database/database.types.ts'
 import { listRates } from '../../rates/rates.ts'
-import { loadAsides } from '../asides/held.ts'
+import { isSetAsideFor, loadAsides } from '../asides/held.ts'
 import { loadPlans } from '../plans.ts'
 import { planPool } from './pool.schema.ts'
 import type { Comparison, PoolRow } from './pool.types.ts'
@@ -57,7 +57,7 @@ export function setPool(
 function heldByPlans(store: Store): Money[] {
   const { held } = loadAsides(store)
   return [...loadPlans(store).values()]
-    .filter((plan) => plan.aside && plan.endedAt === null)
+    .filter(isSetAsideFor)
     .map(({ id, currency }) => ({ currency, cents: held.get(id) ?? 0 }))
 }
 

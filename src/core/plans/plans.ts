@@ -23,7 +23,7 @@ export function localDay(now: Date): string {
 export function dateAt({ first, day, every }: Schedule, index: number): string {
   const month = Temporal.PlainDate.from(first)
     .toPlainYearMonth()
-    .add({ months: index * every })
+    .add({ months: index * (every ?? 0) })
   return month.toPlainDate({ day: Math.min(day, month.daysInMonth) }).toString()
 }
 
@@ -59,19 +59,35 @@ function isOpen({ kind, marks }: PlanDates, due: string, today: string): boolean
   return ['pending', 'overdue'].includes(statusOf(kind, due, mark, today))
 }
 
-export function nextScheduled(dates: PlanDates, today: string): string | null {
-  const { schedule } = dates
+type Wanted = (due: string) => boolean
+
+function firstScheduled({ schedule }: PlanDates, wanted: Wanted): string | null {
   if (schedule === null) return null
+  if (schedule.every === null) return wanted(schedule.first) ? schedule.first : null
   let index = 0
-  while (!isOpen(dates, dateAt(schedule, index), today)) index++
+  while (!wanted(dateAt(schedule, index))) index++
   return dateAt(schedule, index)
 }
 
-export function nextOpen(dates: PlanDates, today: string): string | null {
-  const scheduled = nextScheduled(dates, today)
+function earliestDate(dates: PlanDates, wanted: Wanted): string | null {
+  const scheduled = firstScheduled(dates, wanted)
   if (scheduled === null) return null
-  const marked = dates.marks.map((mark) => mark.due).filter((due) => isOpen(dates, due, today))
+  const marked = dates.marks.map((mark) => mark.due).filter(wanted)
   return [...marked, scheduled].toSorted()[0]
+}
+
+export function nextScheduled(dates: PlanDates, today: string): string | null {
+  return firstScheduled(dates, (due) => isOpen(dates, due, today))
+}
+
+export function nextOpen(dates: PlanDates, today: string): string | null {
+  return earliestDate(dates, (due) => isOpen(dates, due, today))
+}
+
+export function asideDate(dates: PlanDates, today: string): string | null {
+  const happensOnce = dates.schedule?.every === null
+  if (dates.kind === 'charge' && !happensOnce) return nextOpen(dates, today)
+  return earliestDate(dates, (due) => (happensOnce || due >= today) && !markOn(dates, due)?.skipped)
 }
 
 export function datesBetween(
@@ -80,7 +96,8 @@ export function datesBetween(
   to: string,
 ): string[] {
   const dates = new Set(marks.map((mark) => mark.due))
-  if (schedule !== null)
+  if (schedule?.every === null) dates.add(schedule.first)
+  else if (schedule !== null)
     for (let index = 0; dateAt(schedule, index) <= to; index++) dates.add(dateAt(schedule, index))
   return [...dates].filter((due) => (from === null || due >= from) && due <= to).toSorted()
 }

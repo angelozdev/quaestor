@@ -21,6 +21,12 @@ export class MarkedDatesError extends RefusedError {
   }
 }
 
+export class SkippedDateError extends RefusedError {
+  constructor(plan: string, last: string) {
+    super('marked_dates', `plan ${plan} is skipped on ${last}: reopen it first`, { plan, last })
+  }
+}
+
 export class OverdueDatesError extends RefusedError {
   constructor(plan: string, dates: string[]) {
     const count = dates.length

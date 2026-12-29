@@ -12,8 +12,10 @@ import {
   EndedError,
   InvalidPlanError,
   MarkedDatesError,
+  NO_FREQUENCY_MESSAGE,
   OverdueDatesError,
   PLAN_RULE_MESSAGES,
+  SkippedDateError,
   brokenRules,
   checkMarks,
   datesBetween,
@@ -234,6 +236,21 @@ function assertMovable(plan: LoadedPlan, next: string | undefined, today: string
   if (last !== undefined && next <= last) throw new MarkedDatesError(plan.id, last)
 }
 
+function assertDateMovable({ id, first, dates }: LoadedPlan, every: PlanChange['every']): void {
+  if (every !== undefined) throw new InvalidPlanError(id, NO_FREQUENCY_MESSAGE)
+  if (dates.marks.some((mark) => mark.due === first && mark.skipped))
+    throw new SkippedDateError(id, first)
+}
+
+function moveMarks(store: Store, { id, first }: LoadedPlan, due: string): Mark[] {
+  database(store)
+    .update(planMarks)
+    .set({ due })
+    .where(and(eq(planMarks.planId, id), eq(planMarks.due, first)))
+    .run()
+  return [...(marksByPlan(store).get(id)?.values() ?? [])]
+}
+
 function loadRunningPlan(store: Store, id: string): LoadedPlan {
   const plan = loadPlans(store).get(id)
   if (plan === undefined) throw new NotFoundError('plan', id)
@@ -254,20 +271,26 @@ export function updatePlan(
   assertWholePlan({ ...plan, ...fields })
   if (change.aside === false && loadAsides(store).held.get(id))
     throw new InvalidPlanError(id, ASIDE_HELD_MESSAGE)
+  const happensOnce = plan.every === null
   const moves = change.first !== undefined || change.every !== undefined
-  if (moves) assertMovable(plan, change.first, today)
+  if (moves && happensOnce) assertDateMovable(plan, change.every)
+  else if (moves) assertMovable(plan, change.first, today)
+  const day = happensOnce && change.first ? Temporal.PlainDate.from(change.first).day : undefined
   try {
     const stored = database(store)
       .update(plans)
       .set({
         ...fields,
         ...(moves && { first: change.first ?? nextScheduled(plan.dates, today)! }),
+        ...(day !== undefined && { day }),
         updatedAt: now.toISOString(),
       })
       .where(eq(plans.id, id))
       .returning()
       .get()!
-    return { before, after: planRow(stored, planDates(stored, plan.dates.marks), today) }
+    const marks =
+      happensOnce && change.first ? moveMarks(store, plan, change.first) : plan.dates.marks
+    return { before, after: planRow(stored, planDates(stored, marks), today) }
   } catch (error) {
     if (isUniqueViolation(error)) throw new AlreadyExistsError('plan', change.name!)
     throw error
@@ -351,13 +374,13 @@ function markedDate(
 }
 
 function touchedAsides(
-  plans: Map<string, LoadedPlan>,
+  loaded: Map<string, LoadedPlan>,
   marked: DateRef[],
   before: Map<string, number>,
   after: Map<string, number>,
 ): LoadedPlan[] {
   const touched = new Set(marked.map(({ plan }) => plan))
-  return [...plans.values()].filter(
+  return [...loaded.values()].filter(
     ({ id, aside }) => aside && (touched.has(id) || before.get(id) !== after.get(id)),
   )
 }

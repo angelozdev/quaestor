@@ -31,4 +31,6 @@ export const PLAN_RULE_MESSAGES = {
 
 export const ASIDE_HELD_MESSAGE = 'take out what is set aside first'
 
+export const NO_FREQUENCY_MESSAGE = 'a plan that happens once has no frequency'
+
 export const PLAN_KIND_NAMES = { charge: 'a charge', occasion: 'an occasion', income: 'an income' }

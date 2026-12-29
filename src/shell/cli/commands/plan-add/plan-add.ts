@@ -11,13 +11,14 @@ import { planAddSchema } from './plan-add.schema.ts'
 export const planAddCommand: CliCommand = {
   name: 'add',
   group: 'plan',
-  description: 'create a charge, an occasion or an income that repeats',
+  description: 'create a charge, an occasion or an income that repeats or happens once',
   arguments: [{ name: 'name', description: 'the plan name, such as Rent' }],
   options: [
     { flags: '--kind <kind>', description: 'charge, occasion or income, fixed once created' },
     { flags: '--amount <amount>', description: 'the expected amount as text, such as "500"' },
     { flags: '--currency <code>', description: 'an ISO 4217 code, such as COP' },
     { flags: '--every <months>', description: 'how many months apart, from 1 to 120' },
+    { flags: '--once', description: 'it happens once, on --next, in place of --every' },
     { flags: '--next <date>', description: 'the next date, such as 2027-01-05' },
     { flags: '--month-end', description: 'fall on the last day of every month' },
     {
@@ -31,12 +32,20 @@ export const planAddCommand: CliCommand = {
     DRY_RUN_OPTION,
   ],
   run: (context, options, args, flags) => {
-    const { amount, next, monthEnd, notice, note, dryRun, ...rest } = parsed(planAddSchema, {
-      name: args[0],
-      ...flags,
-    })
+    const {
+      amount,
+      every,
+      once: _once,
+      next,
+      monthEnd,
+      notice,
+      note,
+      dryRun,
+      ...rest
+    } = parsed(planAddSchema, { name: args[0], ...flags })
     const draft = {
       ...rest,
+      every: every ?? null,
       cents: amount,
       first: next,
       day: monthEnd ? MONTH_END_DAY : Temporal.PlainDate.from(next).day,

@@ -716,3 +716,41 @@ describe('quaestor plan mark', () => {
     })
   })
 })
+
+describe('a plan that happens once', () => {
+  const ONCE = { every: undefined, once: true } as const
+
+  it('its date done leaves no next date', async () => {
+    const { cli, pay, settle } = await marking()
+    const trip = await addPlan(cli, 'Trip', ONCE)
+
+    await settle([trip, '2027-01-05', await pay()])
+
+    expect(await nextDates(cli)).toEqual([null])
+  })
+
+  it('its date skipped leaves no next date', async () => {
+    const { cli } = await marking()
+    const trip = await addPlan(cli, 'Trip', ONCE)
+
+    await markPlans(cli, { skip: [{ plan: trip, due: '2027-01-05' }] })
+
+    expect(await nextDates(cli)).toEqual([null])
+  })
+
+  it('its date gone by leaves no next date on an occasion', async () => {
+    const { cli } = await marking()
+
+    await addPlan(cli, 'Camera', { ...ONCE, kind: 'occasion' })
+
+    expect(await nextDates(cli)).toEqual([null])
+  })
+
+  it('an unpaid charge that happens once is overdue', async () => {
+    const { cli } = await marking()
+    await addPlan(cli, 'Trip', ONCE)
+
+    expect(await nextDates(cli)).toEqual(['2027-01-05'])
+    expect(await statuses(cli)).toEqual([['2027-01-05', 'overdue']])
+  })
+})

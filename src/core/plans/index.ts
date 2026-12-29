@@ -5,6 +5,7 @@ export {
   DAYS_AHEAD,
   MAX_EVERY,
   MAX_NOTICE,
+  NO_FREQUENCY_MESSAGE,
   PLAN_KINDS,
   PLAN_RULE_MESSAGES,
 } from './plans.constants.ts'
@@ -13,8 +14,10 @@ export {
   InvalidPlanError,
   MarkedDatesError,
   OverdueDatesError,
+  SkippedDateError,
 } from './plans.errors.ts'
 export {
+  asideDate,
   brokenRules,
   checkMarks,
   dateAt,

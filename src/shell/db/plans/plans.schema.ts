@@ -13,7 +13,7 @@ export const plans = sqliteTable(
     varies: integer({ mode: 'boolean' }).notNull(),
     automatic: integer({ mode: 'boolean' }).notNull(),
     aside: integer({ mode: 'boolean' }).notNull().default(false),
-    every: integer().notNull(),
+    every: integer(),
     day: integer().notNull(),
     first: text().notNull(),
     notice: integer(),

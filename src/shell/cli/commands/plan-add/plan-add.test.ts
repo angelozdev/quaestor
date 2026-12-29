@@ -35,6 +35,36 @@ describe('quaestor plan add', () => {
     expectWrite(run, false, { plan: RENT })
   })
 
+  it('plan add --once creates a plan with one date', async () => {
+    const run = await planCli('2027-01-08').run(
+      planArgv('Camera', {
+        kind: 'occasion',
+        amount: '300',
+        every: undefined,
+        once: true,
+        next: '2027-03-20',
+        notice: '14',
+        varies: true,
+        aside: true,
+      }),
+    )
+
+    expectWrite(run, false, {
+      plan: {
+        ...RENT,
+        kind: 'occasion',
+        name: 'Camera',
+        amount: 300,
+        varies: true,
+        aside: true,
+        every: null,
+        day: 20,
+        next: '2027-03-20',
+        notice: 14,
+      },
+    })
+  })
+
   it('--dry-run on plan add writes nothing', async () => {
     const cli = planCli(TODAY)
 
@@ -122,6 +152,13 @@ describe('quaestor plan add', () => {
       'month-end with a next date before the last day',
       { 'month-end': true },
       'monthEnd: needs a next date on the last day of its month',
+    ],
+    ['neither --every nor --once', { every: undefined }, 'every: is required'],
+    ['--once with --every', { once: true }, 'once: must not come with every'],
+    [
+      '--once with --month-end',
+      { every: undefined, once: true, 'month-end': true },
+      'monthEnd: must not come with once',
     ],
   ] as const)('%s is refused', async ([, flags, issue]) => {
     const run = await planCli(TODAY).run(planArgv('Rent', flags))

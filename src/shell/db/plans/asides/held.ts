@@ -84,6 +84,10 @@ export function loadAsides(store: Store): Asides {
   return { steps, held }
 }
 
+export function isSetAsideFor({ aside, endedAt }: { aside: boolean; endedAt: string | null }) {
+  return aside && endedAt === null
+}
+
 export function asideRows(
   listed: { id: string; name: string; currency: string }[],
   before: Asides['held'],

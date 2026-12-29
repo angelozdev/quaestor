@@ -1,8 +1,8 @@
 import { LOCAL_CURRENCY, RefusedWriteError, amountOf } from '#core/ledger'
 import {
+  asideDate,
   checkEntries,
   localDay,
-  nextOpen,
   quotaOf,
   type AsideEntry,
   type AsideStep,
@@ -14,7 +14,7 @@ import { comparison, freeMoney } from '../pool/pool.ts'
 import type { Comparison } from '../pool/pool.types.ts'
 import { planAsides } from './asides.schema.ts'
 import type { AsideRow, FreeChange, QuotaRow } from './asides.types.ts'
-import { asideRows, loadAsides } from './held.ts'
+import { asideRows, isSetAsideFor, loadAsides } from './held.ts'
 
 function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
   const month = today.slice(0, 7)
@@ -28,22 +28,42 @@ function putThisMonth(steps: AsideStep[], plan: string, today: string): number {
     .reduce((sum, step) => sum + step.cents, 0)
 }
 
-function quotaRow(plan: LoadedPlan, held: number, thisMonth: number, today: string): QuotaRow {
-  const { id, name, currency, amount: expected } = plan
-  const due = nextOpen(plan.dates, today)!
+const NO_QUOTA = { missing: null, months: null, quota: null, pending: null }
+
+function paidOn({ dates, currency }: LoadedPlan, due: string): number {
+  const payments = dates.marks.find((mark) => mark.due === due)?.payments ?? []
+  return payments
+    .filter((payment) => payment.currency === currency)
+    .reduce((sum, payment) => sum + Math.abs(payment.cents), 0)
+}
+
+function askedFor(plan: LoadedPlan, due: string, held: number, thisMonth: number, today: string) {
+  const expected = Math.max(plan.amount - paidOn(plan, due), 0)
   const { missing, months, quota, pending } = quotaOf({ expected, held, thisMonth, due, today })
   return {
-    plan: id,
-    name,
-    due,
-    expected: amountOf(expected),
-    currency,
-    aside: amountOf(held),
     missing: amountOf(missing),
     months,
     quota: amountOf(quota),
     pending: amountOf(pending),
   }
+}
+
+function quotaRow(plan: LoadedPlan, held: number, thisMonth: number, today: string): QuotaRow {
+  const { id, name, currency, amount } = plan
+  const due = asideDate(plan.dates, today)
+  return {
+    plan: id,
+    name,
+    due,
+    expected: amountOf(amount),
+    currency,
+    aside: amountOf(held),
+    ...(due === null ? NO_QUOTA : askedFor(plan, due, held, thisMonth, today)),
+  }
+}
+
+function byDue(a: QuotaRow, b: QuotaRow): number {
+  return Number(a.due === null) - Number(b.due === null) || (a.due ?? '').localeCompare(b.due ?? '')
 }
 
 export function planQuotas(
@@ -52,11 +72,11 @@ export function planQuotas(
 ): { today: string; plans: QuotaRow[] } & Comparison {
   const { steps, held } = loadAsides(store)
   const plans = [...loadPlans(store).values()]
-    .filter((plan) => plan.aside && plan.endedAt === null)
+    .filter(isSetAsideFor)
     .map((plan) =>
       quotaRow(plan, held.get(plan.id) ?? 0, putThisMonth(steps, plan.id, today), today),
     )
-    .toSorted((a, b) => String(a.due).localeCompare(String(b.due)))
+    .toSorted(byDue)
   return { today, plans, ...comparison(store) }
 }
 

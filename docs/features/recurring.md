@@ -22,8 +22,8 @@ ready on the day, needs the dates and amounts this one records, and is in `docs/
 
 ## Not in this feature
 
-Setting money aside, how much is available this month, totals of what is coming, something
-bought once (a camera), repeating by days or weeks, a history of expected amounts, guessing
+Setting money aside and something bought once (a camera), which came with
+`setting-money-aside.md`, how much is available this month, totals of what is coming, repeating by days or weeks, a history of expected amounts, guessing
 which movement pays which charge, a credit card's cut and payment dates, reminders sent by
 `quaestor` itself, and any import of the legacy planned payments or repeating rules.
 
@@ -54,7 +54,7 @@ real is never joined to plans or budgets.
 
 ## A plan
 
-A plan is one thing that repeats. It has:
+A plan is one thing that repeats, or that happens once (see `setting-money-aside.md`). It has:
 
 - A **kind**, which decides what happens after its date:
   - `charge`, such as rent: overdue from the day after its date until it is done or skipped.
@@ -71,7 +71,8 @@ A plan is one thing that repeats. It has:
 - A mark that it is **automatic**, or none: charged to a card by itself. Only a charge can be.
   Automatic charges are in the list, decided by Angelo on 2026-12-28. They get no calendar event.
 - **Every** how many months, from 1 to 120: 1 is monthly, 3 quarterly, 12 yearly, 48 every
-  four years.
+  four years. Or it happens **once**, with one date, as `setting-money-aside.md` says; its
+  `every` is `null`.
 - Its **next** date. On a month without that day it falls on the last one: a plan of the 31st
   falls on 28 February and again on 31 March. `--month-end` marks a plan of the last day of every
   month, because "28 February" alone does not say whether March falls on the 28th or the 31st
@@ -133,7 +134,7 @@ date is 2028-06-10. The new policy starts on 2027-06-02, so Claude asks, and Ang
 ## Commands
 
 - `quaestor plan add <name> --kind <kind> --amount <amount> --currency <currency> --every <months>
-  --next <date>`, with `--month-end`, `--notice <days>`, `--varies`, `--automatic`,
+  --next <date>`, or `--once` in place of `--every`, with `--month-end`, `--notice <days>`, `--varies`, `--automatic`,
   `--note <text>` and `--dry-run`. `--notice` is required for a charge or an occasion that is not
   automatic, and refused otherwise. A name already taken is `already_exists` with `kind: plan`.
 - `quaestor plan edit <code>` changes any of those but the kind and the currency, at least one,

@@ -19,8 +19,8 @@ export type QuotaRow = {
   expected: number
   currency: string
   aside: number
-  missing: number
-  months: number
-  quota: number
-  pending: number
+  missing: number | null
+  months: number | null
+  quota: number | null
+  pending: number | null
 }

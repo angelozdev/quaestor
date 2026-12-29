@@ -11,7 +11,7 @@ export type WholePlan = {
 
 export type PlanRule = 'automaticOnlyOnCharge' | 'noticeMissing' | 'noticeRefused' | 'asideRefused'
 
-export type Schedule = { first: string; day: number; every: number }
+export type Schedule = { first: string; day: number; every: number | null }
 
 export type Payment = { movement: string; date: string; cents: number; currency: string }
 
@@ -44,7 +44,7 @@ export type PlanDraft = {
   varies: boolean
   automatic: boolean
   aside: boolean
-  every: number
+  every: number | null
   day: number
   first: string
   notice: number | null

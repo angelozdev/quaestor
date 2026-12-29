@@ -6,6 +6,8 @@ import {
   markPlans,
   planCli,
   recordedCodes,
+  setAsideFor,
+  setUsdRate,
 } from '../../../../../tests/support/plans/plans.ts'
 import {
   alreadyExists,
@@ -387,5 +389,75 @@ describe('quaestor plan edit', () => {
     const run = await edit(planCli(BEFORE_RENT_IS_DUE), 'zzzz', ...flags)
 
     expect(run).toEqual({ code: 1, stdout: '', stderr: invalidInput(issue) })
+  })
+})
+
+describe('quaestor plan edit on a plan that happens once', () => {
+  const ONCE = { every: undefined, once: true } as const
+
+  it('its date moves when it is overdue, and its day follows', async () => {
+    const cli = planCli(AFTER_RENT_IS_DUE)
+    const trip = await addPlan(cli, 'Trip', ONCE)
+
+    const { after } = await edited(cli, trip, '--next', '2027-02-10')
+
+    expect(after).toMatchObject({ every: null, day: 10, next: '2027-02-10' })
+    expect(await dates(cli, '2027-01-01', '2027-12-31')).toEqual([['2027-02-10', 'pending']])
+  })
+
+  it('what is connected moves with it, in the order it was connected', async () => {
+    const books = await openBooks(planCli('2027-01-01'))
+    const { cli } = books
+    await setUsdRate(cli)
+    const trip = await addPlan(cli, 'Trip', { ...ONCE, aside: true })
+    const on = (day: string) => planCli(day, cli.dataDir)
+    await setAsideFor(cli, [trip, '300'])
+    const spent = spend(books, { date: '2027-01-02', amount: '-500' })
+    const [movement] = await recordedCodes(cli, spent)
+    await markPlans(on('2027-01-02'), { settle: [{ plan: trip, due: '2027-01-05', movement }] })
+    await setAsideFor(on(BEFORE_RENT_IS_DUE), [trip, '50'])
+    const later = on(AFTER_RENT_IS_DUE)
+
+    await edited(later, trip, '--next', '2027-01-03')
+
+    expect(await dates(later, '2027-01-01', '2027-12-31')).toEqual([['2027-01-03', 'done']])
+    const { stdout } = await later.run(['plan', 'quota'])
+    expect(decode(stdout)).toMatchObject({ plans: [{ aside: 50 }] })
+  })
+
+  it('a skipped one is reopened before it moves', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const trip = await addPlan(cli, 'Trip', ONCE)
+    const date = { plan: trip, due: '2027-01-05' }
+    await markPlans(cli, { skip: [date] })
+
+    const skipped = await edit(cli, trip, '--next', '2027-02-10')
+    await markPlans(cli, { reopen: [date] })
+    const { after } = await edited(cli, trip, '--next', '2027-02-10')
+
+    expect(skipped).toEqual(
+      failed({
+        code: 'marked_dates',
+        plan: trip,
+        last: '2027-01-05',
+        message: `plan ${trip} is skipped on 2027-01-05: reopen it first`,
+      }),
+    )
+    expect(after).toMatchObject({ next: '2027-02-10' })
+  })
+
+  it('a plan that happens once has no frequency', async () => {
+    const cli = planCli(BEFORE_RENT_IS_DUE)
+    const trip = await addPlan(cli, 'Trip', ONCE)
+
+    const run = await edit(cli, trip, '--every', '12')
+
+    expect(run).toEqual(
+      failed({
+        code: 'invalid_plan',
+        plan: trip,
+        message: 'a plan that happens once has no frequency',
+      }),
+    )
   })
 })
